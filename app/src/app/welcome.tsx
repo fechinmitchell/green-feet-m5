@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { store } from '../state/store';
+import { SignInNudge } from '../ui/AccountCard';
 import { FallLineArt, HeroArt, SticksArt } from '../ui/Art';
 import { Icon, type IconName } from '../ui/Icon';
 import { Button, s } from '../ui/kit';
@@ -101,7 +102,8 @@ export default function Welcome() {
                   Golf. By continuing you agree to use it for practice only.
                 </Text>
               </View>
-              <Text style={s.muted}>You can switch between learning and reading any time from the home screen.</Text>
+              <SignInNudge />
+              <Text style={s.muted}>You can switch between learning and reading any time from the home screen. Signing in is optional.</Text>
             </View>
           )}
 

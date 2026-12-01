@@ -36,6 +36,7 @@ export type State = {
     session: 'green' | 'round';
     onboarded: boolean;
     distUnit: 'm' | 'ft';
+    hideSignIn: boolean; // the player dismissed the sign-in nudge on Home
     stimp: number | null; // a Stimp reading, if the player knows it; otherwise `speed` is used
   };
   calibration: Partial<Record<Side, Calibration>>;
@@ -58,6 +59,7 @@ const defaults: State = {
     session: 'green',
     onboarded: false,
     distUnit: 'm',
+    hideSignIn: false,
     stimp: null,
   },
   calibration: {},

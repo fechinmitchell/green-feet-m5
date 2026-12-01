@@ -5,7 +5,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { MODULES } from '../learn/content';
 import { feelScore, moduleStatus, nextStep } from '../learn/progress';
 import { useHub, useReady } from '../state/hooks';
-import { useStore } from '../state/store';
+import { store, useStore } from '../state/store';
+import { SignInNudge } from '../ui/AccountCard';
 import { HeroArt } from '../ui/Art';
 import { Icon } from '../ui/Icon';
 import { Grid, Meter, s, shadow } from '../ui/kit';
@@ -151,6 +152,7 @@ export default function Home() {
         </View>
 
         <View style={[s.column, { maxWidth: MAX.wide, paddingHorizontal: gutter, paddingTop: wide ? 28 : 18, paddingBottom: 40, gap: wide ? 22 : 14 }]}>
+          {!settings.hideSignIn && <SignInNudge onClose={() => store.setSettings({ hideSignIn: true })} />}
           {learnFirst ? [sections[1], sections[0]] : sections}
 
           <View style={{ gap: 10 }}>

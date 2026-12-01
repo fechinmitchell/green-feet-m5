@@ -57,3 +57,31 @@ export function AccountCard() {
     </Card>
   );
 }
+
+/** A short nudge on Home and the welcome screen: sign in to keep progress. */
+export function SignInNudge({ onClose }: { onClose?: () => void }) {
+  const a = useAccount();
+  if (!a.available || a.user) return null;
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 18, backgroundColor: C.greenSoft, borderWidth: 1, borderColor: '#CFE3D6' }}>
+      <Icon name="cloud-check-outline" size={28} color={C.green} />
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={{ fontSize: 15, fontWeight: '800', color: C.ink }}>Save your progress</Text>
+        <Text style={s.muted}>Sign in so your reads and lessons follow you to any device.</Text>
+      </View>
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => account.signIn()}
+        style={({ pressed }) => ({ flexDirection: 'row', gap: 6, alignItems: 'center', paddingVertical: 9, paddingHorizontal: 12, borderRadius: 999, backgroundColor: '#fff', borderWidth: 1, borderColor: C.line, opacity: pressed ? 0.8 : 1 })}
+      >
+        <Icon name="google" size={16} color="#4285F4" />
+        <Text style={{ fontWeight: '800', color: C.ink }}>Sign in</Text>
+      </Pressable>
+      {onClose && (
+        <Pressable accessibilityRole="button" accessibilityLabel="Not now" onPress={onClose} hitSlop={10}>
+          <Icon name="close" size={20} color={C.muted} />
+        </Pressable>
+      )}
+    </View>
+  );
+}
