@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { solveCalibration, footSlope, standSlope, aimFromReadings, coach } from './slope.js';
+import { solveCalibration, footSlope, standSlope, aimFromReadings, coach, tiltBand, cupsText, ballsText } from './slope.js';
 import { randomMount, calibrationPoses, sensorUp } from './sim.js';
 
 function seeded(seed) {
@@ -52,12 +52,39 @@ test('calibration rejects a lazy heel rock or heel lift', () => {
   assert.throws(() => solveCalibration({ flat, turned, heelUp: sensorUp(mount, 0, -1) }), /heel lift/);
 });
 
-test('aim: right side high breaks left, fingers follow speed', () => {
-  const a = aimFromReadings([{ cross: 2, along: 0 }], { speed: 'medium' });
+test('aim: right side high breaks left, start line on the right, faster greens break more', () => {
+  const a = aimFromReadings([{ cross: 2, along: 0 }], { speed: 'medium', distanceM: 3 });
   assert.equal(a.breaks, 'left');
-  assert.equal(a.fingers, 2);
-  assert.equal(aimFromReadings([{ cross: 2, along: 0 }], { speed: 'fast' }).fingers, 2.5);
-  assert.equal(aimFromReadings([{ cross: -0.1, along: 0 }]).breaks, 'straight');
+  assert.equal(a.highSide, 'right');
+  assert.ok(a.cups >= 2 && a.cups <= 3, `cups ${a.cups}`);
+  assert.ok(a.balls >= 1.5 && a.balls <= 2.5, `balls ${a.balls}`);
+  const fast = aimFromReadings([{ cross: 2, along: 0 }], { speed: 'glassy', distanceM: 3 });
+  assert.ok(fast.holeCm > a.holeCm);
+  assert.equal(aimFromReadings([{ cross: -0.1, along: 0 }], { distanceM: 3 }).breaks, 'straight');
+  assert.equal(aimFromReadings([{ cross: -0.1, along: 0 }], { distanceM: 3 }).cups, 0);
+});
+
+test('aim: without a distance only the slope is worked out', () => {
+  const a = aimFromReadings([{ cross: 2, along: 0 }]);
+  assert.equal(a.cups, undefined);
+  assert.equal(a.band, 'moderate');
+});
+
+test('aim: break scale and putter length', () => {
+  const base = aimFromReadings([{ cross: 1.5, along: 0 }], { distanceM: 4 });
+  const more = aimFromReadings([{ cross: 1.5, along: 0 }], { distanceM: 4, breakScale: 1.3 });
+  assert.ok(more.holeCm > base.holeCm);
+  const longPutter = aimFromReadings([{ cross: 1.5, along: 0 }], { distanceM: 4, putterM: 0.9 });
+  assert.ok(longPutter.spotCm > base.spotCm);
+});
+
+test('tilt bands and text', () => {
+  assert.equal(tiltBand(0.2).key, 'flat');
+  assert.equal(tiltBand(-1.2).key, 'gentle');
+  assert.equal(tiltBand(4.2).key, 'severe');
+  assert.equal(cupsText(1.5), '1½ cups');
+  assert.equal(cupsText(0.5), '½ cup');
+  assert.equal(ballsText(1), '1 ball');
 });
 
 test('aim: two readings weight the hole end and spot a double breaker', () => {

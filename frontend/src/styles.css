@@ -163,8 +163,11 @@ details.card summary { cursor: pointer; }
 .huge { font-size: 4rem; font-weight: 800; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
 .result-dir { font-size: 1.3rem; }
 .big-num { font-size: 1.6rem; font-variant-numeric: tabular-nums; }
-.fingers { width: 100%; max-width: 320px; margin: 0 auto; }
-.finger { fill: var(--green-soft); stroke: var(--ink); stroke-width: 2; }
+.spotdraw { width: 100%; max-width: 300px; margin: 0 auto; }
+.putter { fill: var(--muted); }
+.spot { fill: var(--flag); }
+.ball { fill: #fff; stroke: var(--ink); stroke-width: 2; }
+.read-big { font-size: 2rem; font-weight: 800; text-align: center; line-height: 1.15; }
 .hole { fill: var(--ink); }
 .hole-c { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 3; }
 .cap-t { fill: var(--muted); font: 600 9px var(--font); }

@@ -4,7 +4,7 @@
 const KEY = 'greenfeet.v1';
 
 const defaults = {
-  settings: { speed: 'medium', mode: 'learn', holeWeight: 2 / 3, fingerScale: 1, napBetween: true },
+  settings: { speed: 'medium', mode: 'learn', holeWeight: 2 / 3, breakScale: 1, putterM: 0.86, napBetween: true, practiceOk: false },
   calibration: {}, // { L: {u,f,r,at}, R: {...} }
   putts: [],
   batteryRates: {}, // stick id -> measured drain, % per minute
@@ -17,7 +17,11 @@ function read() {
     const raw = localStorage.getItem(KEY);
     if (!raw) return structuredClone(defaults);
     const data = JSON.parse(raw);
-    return { ...structuredClone(defaults), ...data, settings: { ...defaults.settings, ...data.settings } };
+    const settings = { ...defaults.settings, ...data.settings };
+    // Older versions stored a "finger scale"; it carries over as the break scale.
+    if (data.settings?.fingerScale != null && data.settings?.breakScale == null) settings.breakScale = data.settings.fingerScale;
+    delete settings.fingerScale;
+    return { ...structuredClone(defaults), ...data, settings };
   } catch {
     return structuredClone(defaults);
   }

@@ -21,7 +21,7 @@ export default function Progress() {
     return (
       <div className="stack">
         <h1>Progress</h1>
-        <p>No putts yet. Each putt you read in Learn mode shows up here, with how close your guess was.</p>
+        <p>No putts yet. Each putt you read with Guess first on shows up here, with how close your guess was.</p>
       </div>
     );
   }
@@ -46,9 +46,9 @@ export default function Progress() {
       {missHigh + missLow >= 4 && (
         <div className="tip">
           {missLow > missHigh * 1.5
-            ? 'Most misses are on the low side: the putts break more than the fingers say. Try setting the greens one speed faster.'
+            ? 'Most misses are on the low side: the putts break more than the read. Try setting the greens one speed faster, or raise your break scale.'
             : missHigh > missLow * 1.5
-              ? 'Most misses are on the high side: the putts break less than the fingers say. Try one speed slower, or check you aren’t hitting it too firm.'
+              ? 'Most misses are on the high side: the putts break less than the read. Try one speed slower, or check you aren’t hitting it too firm.'
               : 'Misses are even between high and low, so your green speed setting looks right.'}
         </div>
       )}

@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { useHub, useStore, useBatteryEstimates } from '../hooks.js';
 import { formatMinutes, MIN_PER_HOLE } from '../lib/battery.js';
 import { SPEEDS } from '../lib/slope.js';
+import { store } from '../lib/store.js';
 
 export default function Home() {
   const hub = useHub();
@@ -16,7 +17,7 @@ export default function Home() {
   const steps = [
     { done: hub.sticks.length >= 2, to: '/connect', title: 'Connect sticks', text: hub.sticks.length ? `${connected} awake${hub.napping.length ? `, ${hub.napping.length} napping to save battery` : ''}` : 'Pair your left and right sticks' },
     { done: calibrated === 2, to: '/calibrate', title: 'Calibrate', text: calibrated ? `Done ${ago(Math.min(...['L', 'R'].filter((s) => calibration[s]).map((s) => calibration[s].at)))}` : 'Stand, lift toes, turn around' },
-    { done: true, to: '/settings', title: 'Green speed', text: `${SPEEDS[settings.speed].label} (stimp ~${SPEEDS[settings.speed].stimp}) · ${settings.mode === 'learn' ? 'Learn mode' : 'Just read'}` },
+    { done: true, to: '/settings', title: 'Green speed', text: `${SPEEDS[settings.speed].label} (stimp ~${SPEEDS[settings.speed].stimp}) · ${settings.mode === 'learn' ? 'Guess first' : 'Just read'}` },
   ];
   const ready = ['L', 'R'].some((s) => calibration[s] && hub.known(s));
 
@@ -24,8 +25,19 @@ export default function Home() {
     <div className="stack">
       <section className="hero">
         <h1>Read the green with your feet.</h1>
-        <p>Straddle the line, press the button on your stick, and Green Feet tells you the slope and how many fingers to aim. Guess first and your feet learn to do it without the sticks.</p>
+        <p>Straddle the line, press the button on your stick, and Green Feet shows the slope and where to start the putt: cups to the side of the hole, or a spot at the end of your putter. Guess first and your feet learn to read greens without the sticks.</p>
       </section>
+
+      {!settings.practiceOk && (
+        <div className="note warn">
+          <p>
+            <b>For practice only.</b> Green Feet is a teaching and learning aid for the practice green and practice rounds. Using it, or any device that measures slope, in a match or competition is against the Rules of Golf.
+          </p>
+          <button className="btn" onClick={() => store.setSettings({ practiceOk: true })}>
+            I understand
+          </button>
+        </div>
+      )}
 
       <ol className="checklist">
         {steps.map((s) => (
