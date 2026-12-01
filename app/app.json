@@ -21,7 +21,12 @@
       "package": "com.greenfeet.app"
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/favicon.png",
+      "output": "single",
+      "bundler": "metro",
+      "name": "Green Feet",
+      "themeColor": "#1F5C3A",
+      "backgroundColor": "#F4F6F2"
     },
     "plugins": [
       "expo-router",
@@ -34,7 +39,8 @@
           "neverForLocation": true,
           "bluetoothAlwaysPermission": "Green Feet uses Bluetooth to talk to the slope sticks clipped to your shoes."
         }
-      ]
+      ],
+      "expo-font"
     ],
     "scheme": "greenfeet",
     "experiments": {

@@ -2,11 +2,12 @@ import { router } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import { hub } from '../ble/hub';
-import { aimOf, ballsText, coach, cupsText, missAdvice, TILT_BANDS } from '../core';
+import { aimOf, coach, missAdvice, TILT_BANDS } from '../core';
 import { useHub, useLiveSlope, useReady, useStickButton, useSticksLive } from '../state/hooks';
 import { useReading, type Slope } from '../state/reading';
 import { store, useStore, type Outcome } from '../state/store';
-import { PutterSpot } from '../ui/PutterSpot';
+import { StartLineCard } from '../ui/StartLine';
+import { PacePicker } from '../ui/Tiles';
 import { B, Button, Card, Chips, Meter, P, Screen, Stepper, s } from '../ui/kit';
 import { C } from '../ui/theme';
 
@@ -99,8 +100,9 @@ export default function Read() {
   if (!ready) {
     return (
       <Screen>
-        <P>Pair and calibrate your sticks first.</P>
-        <Button kind="primary" title="Sticks" onPress={() => router.replace('/sticks')} />
+        <P>Connect and calibrate your sticks first, or read this putt by feel.</P>
+        <Button kind="primary" title="Connect sticks" onPress={() => router.replace('/sticks')} />
+        <Button title="Read by feel instead" onPress={() => router.replace('/feel')} />
       </Screen>
     );
   }
@@ -112,6 +114,11 @@ export default function Read() {
           <Card>
             <Stepper label="Putt length" value={`${distanceM.toFixed(1)} m`} onMinus={() => setDistanceM(Math.max(0.5, +(distanceM - 0.5).toFixed(1)))} onPlus={() => setDistanceM(Math.min(20, +(distanceM + 0.5).toFixed(1)))} />
             <P muted>About {Math.max(1, Math.round(distanceM / PACE_M))} paces from ball to hole.</P>
+          </Card>
+          <Card>
+            <B>Green speed</B>
+            <PacePicker />
+            <P muted>Quicker greens break more. Roll a few putts first if you are not sure.</P>
           </Card>
           <Card>
             <B>Readings</B>
@@ -193,20 +200,7 @@ export default function Read() {
             </View>
             <Text style={[s.p, { fontSize: 20 }]}>{aim.breaks === 'straight' ? 'Straight' : `breaks ${aim.breaks === 'left' ? '← left' : 'right →'}`}</Text>
           </View>
-          <Card>
-            <Text style={s.big}>
-              {!aim.ok ? 'Too steep to hold' : !aim.cups ? 'Start at the hole centre' : settings.units === 'cm' ? `Start ${aim.holeCm} cm ${aim.highSide}` : `Start ${cupsText(aim.cups)} ${aim.highSide}`}
-            </Text>
-            {aim.ok && <PutterSpot cups={aim.cups ?? 0} balls={aim.balls ?? 0} highSide={aim.highSide} />}
-            {aim.ok && !!aim.cups && (
-              <P center>
-                <B>Putter spot: {aim.balls ? `${ballsText(aim.balls)} ${aim.highSide}` : 'on the line'}</B>. Lay your putter from the ball toward the hole centre and pick a spot {aim.balls ? `about ${aim.spotCm?.toFixed(1)} cm to the ${aim.highSide} of its far end` : 'at its far end'}.
-              </P>
-            )}
-            <P muted center>
-              {aim.ok ? 'Roll it over the spot at dying pace, so it would finish 30 to 45 cm past the hole.' : 'This downhill slope is steeper than the green can hold. Any putt will roll on past the hole.'}
-            </P>
-          </Card>
+          <StartLineCard aim={aim} />
           {readings.length === 2 && (
             <Card tone={aim.twoWay ? 'warn' : undefined}>
               <P>

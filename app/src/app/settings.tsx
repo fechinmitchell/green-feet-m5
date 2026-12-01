@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
-import { Switch, Text, View } from 'react-native';
-import { store, useStore } from '../../state/store';
-import { B, Button, Card, Chips, P, Screen, Stepper, s } from '../../ui/kit';
+import { Linking, Platform, Switch, Text, View } from 'react-native';
+import { store, useStore } from '../state/store';
+import { B, Button, Card, Chips, P, Screen, Stepper, s } from '../ui/kit';
 
 export default function Settings() {
   const { settings } = useStore();
@@ -42,13 +42,15 @@ export default function Settings() {
         <P muted>If you keep missing on the low side, raise the break scale. If you keep missing high, lower it.</P>
         <Stepper label="Hole-half weight" value={`${Math.round(settings.holeWeight * 100)}%`} onMinus={() => store.setSettings({ holeWeight: Math.max(0.5, +(settings.holeWeight - 0.05).toFixed(2)) })} onPlus={() => store.setSettings({ holeWeight: Math.min(0.85, +(settings.holeWeight + 0.05).toFixed(2)) })} />
       </Card>
-      <Button title="Sticks" sub="Pair, set left and right, demo mode" onPress={() => router.push('/sticks')} />
+      <Button title="Connect sticks" sub="Pair, set left and right, demo mode" onPress={() => router.push('/sticks')} />
       <Button title="Calibrate" onPress={() => router.push('/calibrate')} />
+      {Platform.OS === 'web' && <Button kind="ghost" title="Update stick firmware" sub="Opens the installer (Chrome on a computer, stick plugged in by USB)" onPress={() => Linking.openURL('/classic/admin')} />}
       <Card tone="warn">
         <Text style={s.p}>
           <B>Practice only.</B> Green Feet is a teaching and learning aid. Using it, or any device that measures slope, in a match or competition is against the Rules of Golf.
         </Text>
       </Card>
+      <Button kind="ghost" title="Show the welcome tour again" onPress={() => store.setSettings({ practiceOk: false })} />
       <Button kind="ghost" title="Clear putt and lesson history" onPress={() => store.clearHistory()} />
     </Screen>
   );

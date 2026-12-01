@@ -27,7 +27,7 @@ export const MODULES: Module[] = [
     step: 'Find',
     title: 'Why putts curve',
     summary: 'Gravity against speed, what percent means, and finding the fall line.',
-    unlocks: 'Fall line arrow on Quick Read',
+    unlocks: 'Fall line arrow when reading with sticks',
     lessons: [
       {
         id: 'curve-1',
@@ -140,7 +140,7 @@ export const MODULES: Module[] = [
     step: 'Factor',
     title: 'Pace',
     summary: 'Green speed, dying pace, and why fast greens break more.',
-    unlocks: 'Pace effect on Quick Read',
+    unlocks: 'Pace effect when reading with sticks',
     lessons: [
       {
         id: 'pace-1',
@@ -203,7 +203,7 @@ export const MODULES: Module[] = [
     ],
     drill: {
       title: 'Start-line gate',
-      setup: ['Pick a 3 m putt with some break and do a Quick Read.', 'Push two tees in a ball and a half apart, either side of the putter-length spot.'],
+      setup: ['Pick a 3 m putt with some break and read it with the sticks.', 'Push two tees in a ball and a half apart, either side of the putter-length spot.'],
       kind: 'tap',
       reps: 10,
       prompt: 'Roll the next ball. Did it go through the gate?',
@@ -216,7 +216,7 @@ export const MODULES: Module[] = [
     step: 'Factor',
     title: 'Uphill and downhill',
     summary: 'How the hill along the putt changes the curve.',
-    unlocks: 'Hill effect on Quick Read',
+    unlocks: 'Hill effect when reading with sticks',
     lessons: [
       {
         id: 'hill-1',
@@ -267,10 +267,10 @@ export const MODULES: Module[] = [
     ],
     drill: {
       title: 'Two-spot read',
-      setup: ['Pick an 8 m putt.', 'Read it from the ball half and the hole half with Quick Read, then putt.'],
+      setup: ['Pick an 8 m putt.', 'Read it from the ball half and the hole half with the sticks, then putt.'],
       kind: 'tap',
       reps: 5,
-      prompt: 'Do a two-spot Quick Read and putt. Did you finish within a putter length of the hole?',
+      prompt: 'Do a two-spot read with the sticks and putt. Did you finish within a putter length of the hole?',
       passAt: 3,
       pass: '3 of 5 within a putter length',
     },

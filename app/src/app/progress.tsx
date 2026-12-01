@@ -1,9 +1,9 @@
 import { Text, View } from 'react-native';
-import { bandAccuracy, feelScore, missPattern } from '../../learn/progress';
-import { useStore } from '../../state/store';
-import { cupsText } from '../../core';
-import { B, Card, P, Screen, s } from '../../ui/kit';
-import { C } from '../../ui/theme';
+import { bandAccuracy, feelScore, missPattern } from '../learn/progress';
+import { useStore } from '../state/store';
+import { cupsText } from '../core';
+import { B, Card, P, Screen, s } from '../ui/kit';
+import { C } from '../ui/theme';
 
 export default function Progress() {
   const state = useStore();
@@ -25,7 +25,7 @@ export default function Progress() {
       {miss && <Card tone="good"><P>{miss}</P></Card>}
       <Card>
         <B>Recent putts</B>
-        {putts.length === 0 && <P muted>No putts yet. Each Quick Read shows up here.</P>}
+        {putts.length === 0 && <P muted>No putts yet. Every putt you read shows up here.</P>}
         {putts
           .slice(-15)
           .reverse()

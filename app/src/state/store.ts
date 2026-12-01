@@ -1,6 +1,6 @@
 // Everything is saved on the phone (no signal needed on the practice green).
 import { useSyncExternalStore } from 'react';
-import Storage from 'expo-sqlite/kv-store';
+import { storage } from './storage';
 import type { Calibration, Side } from '../core';
 
 const KEY = 'greenfeet.app.v1';
@@ -17,6 +17,7 @@ export type Putt = {
   aim: { cross: number; along: number; cups?: number; balls?: number; breaks: string } | null;
   outcome: Outcome | null;
   demo: boolean;
+  source?: 'sticks' | 'feel';
 };
 
 export type DrillResult = { at: number; score: number; total: number; passed: boolean };
@@ -33,6 +34,7 @@ export type State = {
     units: 'cups' | 'cm';
     speak: boolean;
     session: 'green' | 'round';
+    onboarded: boolean;
   };
   calibration: Partial<Record<Side, Calibration>>;
   putts: Putt[];
@@ -52,6 +54,7 @@ const defaults: State = {
     units: 'cups',
     speak: true,
     session: 'green',
+    onboarded: false,
   },
   calibration: {},
   putts: [],
@@ -61,7 +64,7 @@ const defaults: State = {
 
 function read(): State {
   try {
-    const raw = Storage.getItemSync(KEY);
+    const raw = storage.get(KEY);
     if (!raw) return structuredClone(defaults);
     const data = JSON.parse(raw);
     return { ...structuredClone(defaults), ...data, settings: { ...defaults.settings, ...data.settings } };
@@ -75,7 +78,7 @@ const listeners = new Set<() => void>();
 
 function write() {
   try {
-    Storage.setItemSync(KEY, JSON.stringify(state));
+    storage.set(KEY, JSON.stringify(state));
   } catch {
     /* keep working in memory */
   }

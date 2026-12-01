@@ -3,10 +3,12 @@ import { Pressable, ScrollView, StyleSheet, Text, View, type ViewStyle } from 'r
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { C, R } from './theme';
 
-export function Screen({ children, scroll = true }: { children: ReactNode; scroll?: boolean }) {
+/** A page. On wide screens (tablets, the web) content stays a comfortable phone width. */
+export function Screen({ children, scroll = true, pad = true }: { children: ReactNode; scroll?: boolean; pad?: boolean }) {
+  const body = <View style={[s.column, pad && s.pad]}>{children}</View>;
   return (
     <SafeAreaView style={s.safe} edges={['left', 'right', 'bottom']}>
-      {scroll ? <ScrollView contentContainerStyle={s.pad}>{children}</ScrollView> : <View style={s.pad}>{children}</View>}
+      {scroll ? <ScrollView contentContainerStyle={{ flexGrow: 1 }}>{body}</ScrollView> : body}
     </SafeAreaView>
   );
 }
@@ -79,13 +81,16 @@ export function Stepper({ label, value, onMinus, onPlus }: { label: string; valu
   );
 }
 
+export const shadow = { shadowColor: '#0B2214', shadowOpacity: 0.08, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 2 } as const;
+
 export const s = StyleSheet.create({
   safe: { flex: 1, backgroundColor: C.bg },
+  column: { width: '100%', maxWidth: 560, alignSelf: 'center' },
   pad: { padding: 16, gap: 12, paddingBottom: 40 },
   h1: { fontSize: 28, fontWeight: '800', color: C.ink, letterSpacing: -0.5 },
   p: { fontSize: 16, color: C.ink, lineHeight: 22 },
   muted: { color: C.muted, fontSize: 14, lineHeight: 20 },
-  card: { backgroundColor: C.card, borderRadius: R, borderWidth: 1, borderColor: C.line, padding: 14, gap: 10 },
+  card: { backgroundColor: C.card, borderRadius: R, borderWidth: 1, borderColor: C.line, padding: 14, gap: 10, ...shadow },
   btn: { borderRadius: R, borderWidth: 2, borderColor: C.ink, paddingVertical: 14, paddingHorizontal: 16, alignItems: 'center', backgroundColor: C.card },
   btnPrimary: { backgroundColor: C.green, borderColor: C.green },
   btnGhost: { borderStyle: 'dashed', borderColor: C.line, backgroundColor: 'transparent' },

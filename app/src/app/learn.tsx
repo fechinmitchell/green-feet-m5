@@ -1,10 +1,10 @@
 import { router } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
-import { MODULES, PRACTICE_ROUND } from '../../learn/content';
-import { moduleStatus, nextStep } from '../../learn/progress';
-import { useStore } from '../../state/store';
-import { B, Card, P, Screen, s } from '../../ui/kit';
-import { C } from '../../ui/theme';
+import { MODULES, PRACTICE_ROUND } from '../learn/content';
+import { moduleStatus, nextStep } from '../learn/progress';
+import { useStore } from '../state/store';
+import { B, Card, P, Screen, s } from '../ui/kit';
+import { C } from '../ui/theme';
 
 export default function Learn() {
   const state = useStore();
