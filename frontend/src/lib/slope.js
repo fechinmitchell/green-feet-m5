@@ -97,8 +97,8 @@ export function standSlope(feet) {
 export const SPEEDS = {
   slow: { label: 'Slow', stimp: 8 },
   medium: { label: 'Medium', stimp: 10 },
-  fast: { label: 'Quick', stimp: 11.5 },
-  glassy: { label: 'Glassy', stimp: 13 },
+  fast: { label: 'Fast', stimp: 11.5 },
+  glassy: { label: 'Very fast', stimp: 13 },
 };
 
 export const PUTTER_M = 0.86; // a 34 inch putter
@@ -119,7 +119,7 @@ export const PUTTER_M = 0.86; // a 34 inch putter
  *          the ball toward the hole, to roll the ball over
  * Without it only the slope is returned (cheap enough for live updates).
  */
-export function aimFromReadings(readings, { speed = 'medium', holeWeight = 2 / 3, breakScale = 1, distanceM = null, putterM = PUTTER_M } = {}) {
+export function aimFromReadings(readings, { speed = 'medium', stimp = null, holeWeight = 2 / 3, breakScale = 1, distanceM = null, putterM = PUTTER_M } = {}) {
   const valid = readings.filter(Boolean);
   if (!valid.length) return null;
   let cross, along;
@@ -144,14 +144,15 @@ export function aimFromReadings(readings, { speed = 'medium', holeWeight = 2 / 3
   };
   if (distanceM == null) return out;
 
-  const stimp = (SPEEDS[speed] || SPEEDS.medium).stimp;
-  const line = straight ? { angle: 0, ok: true } : solveStartLine({ distance: distanceM, cross, along, stimp });
+  const greenStimp = stimp ?? (SPEEDS[speed] || SPEEDS.medium).stimp;
+  const line = straight ? { angle: 0, ok: true } : solveStartLine({ distance: distanceM, cross, along, stimp: greenStimp });
   const angle = Math.abs(line.angle) * breakScale;
   const holeM = Math.tan(angle) * distanceM;
   const spotM = Math.tan(angle) * Math.min(putterM, distanceM);
   return {
     ...out,
     distanceM,
+    stimp: greenStimp,
     ok: line.ok,
     holeCm: Math.round(holeM * 100),
     cups: roundHalf(holeM / CUP_M),

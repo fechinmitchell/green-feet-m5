@@ -1,11 +1,14 @@
 // Keeps track of the sticks (real or demo) and gives screens one simple
 // interface: who is connected, live tilt, button presses, and a
-// "hold still and measure" capture. Same behaviour as the web app's hub,
-// using react-native-ble-plx instead of Web Bluetooth.
+// "hold still and measure" capture. The Bluetooth itself is in transport.ts
+// (phones, react-native-ble-plx) and transport.web.ts (browsers, Web Bluetooth).
 
-import { PermissionsAndroid, Platform } from 'react-native';
-import { BleManager, type Device, type Subscription } from 'react-native-ble-plx';
-import { SERVICE, TILT, EVENT, CMD, INFO, NAME_PREFIX, parseTilt, parseInfo, dispCommand, randomMount, sensorUp, noisy, vec, type Vec3, type Side } from '../core';
+import { TILT, EVENT, CMD, INFO, NAME_PREFIX, parseTilt, parseInfo, dispCommand, randomMount, sensorUp, noisy, vec, type Vec3, type Side } from '../core';
+import { bleSupport, findSticks, openLink, pickerStyle } from './transport';
+import type { Found, Link } from './types';
+
+export type { Found };
+export { bleSupport, pickerStyle };
 
 const STILL = 0.025; // g. Below this the foot counts as still (walking is well above 0.1).
 
@@ -41,27 +44,6 @@ export interface Stick extends Emitter {
   disconnect(): void;
 }
 
-// --- base64 helpers (ble-plx moves bytes as base64 strings)
-function b64ToView(b64: string): DataView {
-  const bin = atob(b64);
-  const bytes = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-  return new DataView(bytes.buffer);
-}
-// The stick protocol is plain ASCII, so no UTF-8 handling is needed.
-function b64ToText(b64: string): string {
-  return atob(b64);
-}
-function textToB64(text: string): string {
-  return btoa(text.replace(/[^\x20-\x7E\n]/g, ''));
-}
-
-let manager: BleManager | null = null;
-function ble(): BleManager {
-  if (!manager) manager = new BleManager();
-  return manager;
-}
-
 class RealStick extends Emitter implements Stick {
   kind = 'real' as const;
   id: string;
@@ -73,31 +55,29 @@ class RealStick extends Emitter implements Stick {
   napping = false;
   latest: Reading | null = null;
   hub: Hub | null = null;
-  private subs: Subscription[] = [];
+  private link: Link | null = null;
+  private offs: (() => void)[] = [];
   private queue: Promise<void> = Promise.resolve();
   private reconnecting = false;
   private closing = false;
 
-  constructor(public deviceId: string, name: string | null) {
+  constructor(public found: Found) {
     super();
-    this.id = name?.replace(`${NAME_PREFIX}-`, '') || '????';
+    this.id = found.name?.replace(`${NAME_PREFIX}-`, '') || '????';
   }
 
   async connect() {
-    const m = ble();
-    const device: Device = await m.connectToDevice(this.deviceId, { timeout: 8000 });
-    await device.discoverAllServicesAndCharacteristics();
-    const info = await device.readCharacteristicForService(SERVICE, INFO);
-    const parsed = parseInfo(b64ToText(info.value || '')) as { fw?: string; side?: string; id?: string };
+    const link = await openLink(this.found);
+    this.link = link;
+    const parsed = parseInfo(await link.readText(INFO)) as { fw?: string; side?: string; id?: string };
     this.fw = parsed.fw || '';
     this.side = parsed.side === 'L' || parsed.side === 'R' ? parsed.side : '?';
     if (parsed.id) this.id = parsed.id;
 
-    this.subs.forEach((s) => s.remove());
-    this.subs = [
-      device.monitorCharacteristicForService(SERVICE, TILT, (err, c) => {
-        if (err || !c?.value) return;
-        const t = parseTilt(b64ToView(c.value));
+    this.offs.forEach((o) => o());
+    this.offs = [
+      link.monitor(TILT, (v) => {
+        const t = parseTilt(v);
         if (t.battery !== this.battery || t.charging !== this.charging) {
           this.battery = t.battery;
           this.charging = t.charging;
@@ -106,13 +86,12 @@ class RealStick extends Emitter implements Stick {
         this.latest = { up: t.up as Vec3, motion: t.motion, at: Date.now() };
         this.emit('tilt', this.latest);
       }),
-      device.monitorCharacteristicForService(SERVICE, EVENT, (err, c) => {
-        if (err || !c?.value) return;
-        const text = b64ToText(c.value);
+      link.monitor(EVENT, (v) => {
+        const text = String.fromCharCode(...new Uint8Array(v.buffer, v.byteOffset, v.byteLength));
         if (text.charAt(0) === 'S') return; // switched off on purpose
         this.emit('button', text.charAt(0));
       }),
-      device.onDisconnected(() => this.onDrop()),
+      link.onDisconnect(() => this.onDrop()),
     ];
     this.connected = true;
     this.napping = false;
@@ -143,11 +122,11 @@ class RealStick extends Emitter implements Stick {
   }
 
   send(text: string) {
-    // One GATT operation at a time, so queue writes.
+    // One GATT operation at a time, so queue writes. The protocol is ASCII.
     this.queue = this.queue
       .then(async () => {
-        if (!this.connected) return;
-        await ble().writeCharacteristicWithoutResponseForDevice(this.deviceId, SERVICE, CMD, textToB64(text));
+        if (!this.connected || !this.link) return;
+        await this.link.write(CMD, text.replace(/[^\x20-\x7E\n]/g, ''));
       })
       .catch(() => {});
     return this.queue;
@@ -167,10 +146,8 @@ class RealStick extends Emitter implements Stick {
 
   disconnect() {
     this.closing = true;
-    this.subs.forEach((s) => s.remove());
-    ble()
-      .cancelDeviceConnection(this.deviceId)
-      .catch(() => {});
+    this.offs.forEach((o) => o());
+    this.link?.close();
     this.connected = false;
   }
 }
@@ -221,8 +198,6 @@ class DemoStick extends Emitter implements Stick {
     this.emit('change');
   }
 }
-
-export type Found = { id: string; name: string };
 
 export class Hub extends Emitter {
   sticks: Stick[] = [];
@@ -283,35 +258,16 @@ export class Hub extends Emitter {
     this.changed();
   }
 
-  /** Ask for Bluetooth permission (Android needs it at run time; iOS asks by itself). */
-  async permission(): Promise<boolean> {
-    if (Platform.OS !== 'android') return true;
-    const want = [PermissionsAndroid.PERMISSIONS.BLUETOOTH_SCAN, PermissionsAndroid.PERMISSIONS.BLUETOOTH_CONNECT].filter(Boolean);
-    const got = await PermissionsAndroid.requestMultiple(want as any);
-    return Object.values(got).every((v) => v === PermissionsAndroid.RESULTS.GRANTED);
-  }
-
-  /** Look for sticks for `seconds`, calling onFound for each new one. */
+  /** Find sticks: on phones a scan; in a browser its own picker. */
   async scan(onFound: (f: Found) => void, seconds = 8): Promise<void> {
-    if (!(await this.permission())) throw new Error('Bluetooth permission is needed to find the sticks.');
     if (this.demo) this.clear();
-    const m = ble();
-    const seen = new Set<string>();
-    await m.startDeviceScan(null, null, (err, d) => {
-      if (err || !d) return;
-      const name = d.name || d.localName || '';
-      if (!name.startsWith(NAME_PREFIX) || seen.has(d.id)) return;
-      seen.add(d.id);
-      onFound({ id: d.id, name });
-    });
-    await new Promise((r) => setTimeout(r, seconds * 1000));
-    m.stopDeviceScan();
+    await findSticks(onFound, seconds);
   }
 
   async pair(found: Found) {
-    const existing = this.sticks.find((s) => s instanceof RealStick && s.deviceId === found.id);
+    const existing = this.sticks.find((s) => s instanceof RealStick && s.found.id === found.id);
     if (existing) return existing;
-    const stick = new RealStick(found.id, found.name);
+    const stick = new RealStick(found);
     await stick.connect();
     this.track(stick);
     stick.send('beep:2600,120');

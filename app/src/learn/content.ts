@@ -1,7 +1,8 @@
+import type { Picture } from '../ui/LessonArt';
 // The Learn course: the Fall Line Read in six modules plus practice rounds.
 // All text is written for Green Feet from plain slope physics.
 
-export type Card = { title: string; body: string; picture?: 'tilt' | 'fall-line' | 'pace' | 'putter-spot' | 'hill' | 'two-spot' };
+export type Card = { title: string; body: string; picture?: Picture };
 export type Quiz = { q: string; options: string[]; answer: number; why: string };
 export type Lesson = { id: string; title: string; minutes: number; cards: Card[]; quiz: Quiz[] };
 
@@ -27,16 +28,16 @@ export const MODULES: Module[] = [
     step: 'Find',
     title: 'Why putts curve',
     summary: 'Gravity against speed, what percent means, and finding the fall line.',
-    unlocks: 'Fall line arrow on Quick Read',
+    unlocks: 'Fall line arrow when reading with sticks',
     lessons: [
       {
         id: 'curve-1',
         title: 'Gravity against speed',
         minutes: 3,
         cards: [
-          { title: 'Two forces, one ball', body: 'A rolling ball has two things acting on it: the speed you gave it, and gravity pulling it down the slope. The faster it rolls, the less time gravity has to bend it.' },
-          { title: 'Curve grows as the ball slows', body: 'Near the hole the ball is slowest, so most of the curve happens in the last third of the putt. That is why the slope near the hole matters most.' },
-          { title: 'Steeper means more curve', body: 'Double the slope and you roughly double the sideways pull. A putt on a 2% slope curves about twice as much as the same putt on 1%.', picture: 'tilt' },
+          { title: 'Two forces, one ball', body: 'A rolling ball has two things acting on it: the speed you gave it, and gravity pulling it down the slope. The faster it rolls, the less time gravity has to bend it.', picture: 'forces' },
+          { title: 'Curve grows as the ball slows', body: 'Near the hole the ball is slowest, so most of the curve happens in the last third of the putt. That is why the slope near the hole matters most.', picture: 'curve-late' },
+          { title: 'Steeper means more curve', body: 'Double the slope and you roughly double the sideways pull. A putt on a 2% slope curves about twice as much as the same putt on 1%.', picture: 'steeper' },
         ],
         quiz: [
           { q: 'Where does a putt curve the most?', options: ['Just after you hit it', 'In the middle', 'Near the hole'], answer: 2, why: 'The ball is slowest near the hole, so gravity has longest to act.' },
@@ -49,9 +50,9 @@ export const MODULES: Module[] = [
         title: 'What percent means',
         minutes: 3,
         cards: [
-          { title: 'Percent grade', body: 'A 1% slope rises 1 cm for every metre you walk across it. Most putting surfaces sit between 0.5% and 3%. Anything over 4% is very steep for a green.' },
-          { title: 'Why it is hard to see', body: 'A 2% slope is barely visible to the eye, but a ball feels it on every roll. That is why we train the feet, which are much better at sensing small tilts than the eyes.' },
-          { title: 'Tilt and hill', body: 'We split slope into two parts. Tilt runs across your putt and makes it curve. Hill runs along your putt and makes it uphill or downhill.', picture: 'tilt' },
+          { title: 'Percent grade', body: 'A 1% slope rises 1 cm for every metre you walk across it. Most putting surfaces sit between 0.5% and 3%. Anything over 4% is very steep for a green.', picture: 'percent' },
+          { title: 'Why it is hard to see', body: 'A 2% slope is barely visible to the eye, but a ball feels it on every roll. That is why we train the feet, which are much better at sensing small tilts than the eyes.', picture: 'eye-feet' },
+          { title: 'Tilt and hill', body: 'We split slope into two parts. Tilt runs across your putt and makes it curve. Hill runs along your putt and makes it uphill or downhill.', picture: 'tilt-hill' },
         ],
         quiz: [
           { q: 'A 1% slope rises…', options: ['1 cm per metre', '1 cm per 10 metres', '10 cm per metre'], answer: 0, why: 'Percent grade is rise over distance: 1 cm over 100 cm.' },
@@ -65,8 +66,8 @@ export const MODULES: Module[] = [
         minutes: 4,
         cards: [
           { title: 'Where would water go?', body: 'The fall line is the direction water would run off the green near the hole. A putt that runs straight up or down it does not curve at all.', picture: 'fall-line' },
-          { title: 'Look early', body: 'Look at the whole green as you walk up to it. You see the overall tilt best from 20 to 30 metres away, before you are standing on it.' },
-          { title: 'Low side clues', body: 'Drains, the lowest edge of the green, and where the fringe is wettest all point downhill. The high side is where you start the ball.' },
+          { title: 'Look early', body: 'Look at the whole green as you walk up to it. You see the overall tilt best from 20 to 30 metres away, before you are standing on it.', picture: 'look-early' },
+          { title: 'Low side clues', body: 'Drains, the lowest edge of the green, and where the fringe is wettest all point downhill. The high side is where you start the ball.', picture: 'low-clues' },
         ],
         quiz: [
           { q: 'A putt straight down the fall line…', options: ['Curves the most', 'Does not curve', 'Curves both ways'], answer: 1, why: 'There is no tilt across the line, only hill.' },
@@ -98,9 +99,9 @@ export const MODULES: Module[] = [
         title: 'The heavy foot',
         minutes: 3,
         cards: [
-          { title: 'Straddle the line', body: 'Stand at the read spot, halfway along the putt, one foot either side of the line, facing the hole. Feet shoulder-width apart, knees soft, eyes closed if you like.' },
-          { title: 'Low side carries more', body: 'On a tilt, more of your weight sinks into the lower foot. That foot is on the low side, and the ball will break toward it.' },
-          { title: 'Keep it short', body: 'Your first three seconds are the most honest. Stand longer and your body starts to balance itself out.' },
+          { title: 'Straddle the line', body: 'Stand at the read spot, halfway along the putt, one foot either side of the line, facing the hole. Feet shoulder-width apart, knees soft, eyes closed if you like.', picture: 'straddle' },
+          { title: 'Low side carries more', body: 'On a tilt, more of your weight sinks into the lower foot. That foot is on the low side, and the ball will break toward it.', picture: 'heavy-foot' },
+          { title: 'Keep it short', body: 'Your first three seconds are the most honest. Stand longer and your body starts to balance itself out.', picture: 'three-seconds' },
         ],
         quiz: [
           { q: 'Your left foot feels heavier. The putt breaks…', options: ['Left', 'Right', 'Straight'], answer: 0, why: 'The heavy foot is the low side, and the ball breaks toward it.' },
@@ -113,9 +114,9 @@ export const MODULES: Module[] = [
         title: 'Tilt bands',
         minutes: 3,
         cards: [
-          { title: 'Words before numbers', body: 'Name what you feel with one of five bands: Flat (under ½%), Gentle (½ to 1½%), Moderate (1½ to 2½%), Strong (2½ to 3½%) or Severe (over 3½%).' },
-          { title: 'Gentle feels bigger than it is', body: 'Most people over-read gentle slopes and under-read strong ones. The sticks will show you which way you lean.' },
-          { title: 'Then check', body: 'Guess the band first, then press the stick. Over time your guesses and the sticks will agree more often. That is the skill.' },
+          { title: 'Words before numbers', body: 'Name what you feel with one of five bands: Flat (under ½%), Gentle (½ to 1½%), Moderate (1½ to 2½%), Strong (2½ to 3½%) or Severe (over 3½%).', picture: 'bands' },
+          { title: 'Gentle feels bigger than it is', body: 'Most people over-read gentle slopes and under-read strong ones. The sticks will show you which way you lean.', picture: 'gentle-bias' },
+          { title: 'Then check', body: 'Guess the band first, then press the stick. Over time your guesses and the sticks will agree more often. That is the skill.', picture: 'guess-check' },
         ],
         quiz: [
           { q: 'A 2% tilt is…', options: ['Gentle', 'Moderate', 'Strong'], answer: 1, why: 'Moderate covers 1½ to 2½%.' },
@@ -140,15 +141,15 @@ export const MODULES: Module[] = [
     step: 'Factor',
     title: 'Pace',
     summary: 'Green speed, dying pace, and why fast greens break more.',
-    unlocks: 'Pace effect on Quick Read',
+    unlocks: 'Pace effect when reading with sticks',
     lessons: [
       {
         id: 'pace-1',
         title: 'Dying pace',
         minutes: 3,
         cards: [
-          { title: 'Finish just past', body: 'Every read in Green Feet assumes dying pace: a ball that would stop 30 to 45 cm past the hole. Hit it firmer and it breaks less; softer and it breaks more.', picture: 'pace' },
-          { title: 'Why it matters', body: 'A start line is only right for one speed. Get the pace right first and the line follows.' },
+          { title: 'Finish just past', body: 'Every read in Green Feet assumes dying pace: a ball that would stop 30 to 45 cm past the hole. Hit it firmer and it breaks less; softer and it breaks more.', picture: 'dying-pace' },
+          { title: 'Why it matters', body: 'A start line is only right for one speed. Get the pace right first and the line follows.', picture: 'one-speed' },
         ],
         quiz: [
           { q: 'Dying pace finishes about…', options: ['At the hole edge', '30 to 45 cm past', '1 m past'], answer: 1, why: 'Enough to hold its line, not so much that it ignores the slope.' },
@@ -160,8 +161,8 @@ export const MODULES: Module[] = [
         title: 'Fast greens break more',
         minutes: 3,
         cards: [
-          { title: 'Less friction, more time', body: 'On a fast green you hit the ball softer, so it spends longer rolling slowly. Gravity gets more time, and the putt curves more.' },
-          { title: 'Set the pace each session', body: 'Pick Slow, Medium, Quick or Glassy when you start. If your misses keep going low, the greens are probably faster than you set.' },
+          { title: 'Less friction, more time', body: 'On a fast green you hit the ball softer, so it spends longer rolling slowly. Gravity gets more time, and the putt curves more.', picture: 'fast-greens' },
+          { title: 'Set the pace each session', body: 'Pick Slow, Medium, Fast or Very fast when you start, or enter the Stimp number if the club posts it. If your misses keep going low, the greens are probably faster than you set.', picture: 'set-pace' },
         ],
         quiz: [
           { q: 'On faster greens putts curve…', options: ['Less', 'More', 'The same'], answer: 1, why: 'The ball rolls slowly for longer.' },
@@ -191,9 +192,9 @@ export const MODULES: Module[] = [
         title: 'Cups and the putter-length spot',
         minutes: 4,
         cards: [
-          { title: 'Cups at the hole', body: 'The start line is given in cups: how far to the high side of the hole centre to start the ball. One cup is 10.8 cm.' },
+          { title: 'Cups at the hole', body: 'The start line is given in cups: how far to the high side of the hole centre to start the ball. One cup is 10.8 cm.', picture: 'cups' },
           { title: 'A spot near the ball', body: 'It is easier to hit a spot close to you. Lay your putter on the green from the ball toward the hole centre. The app tells you how many ball widths to the high side of its far end to pick your spot.', picture: 'putter-spot' },
-          { title: 'Practise with a tee', body: 'On the practice green, push a tee in at the spot and roll the ball over it. You will see straight away whether the start line was right.' },
+          { title: 'Practise with a tee', body: 'On the practice green, push a tee in at the spot and roll the ball over it. You will see straight away whether the start line was right.', picture: 'tee-gate' },
         ],
         quiz: [
           { q: 'One cup is about…', options: ['4 cm', '11 cm', '30 cm'], answer: 1, why: 'A hole is 10.8 cm across.' },
@@ -203,7 +204,7 @@ export const MODULES: Module[] = [
     ],
     drill: {
       title: 'Start-line gate',
-      setup: ['Pick a 3 m putt with some break and do a Quick Read.', 'Push two tees in a ball and a half apart, either side of the putter-length spot.'],
+      setup: ['Pick a 3 m putt with some break and read it with the sticks.', 'Push two tees in a ball and a half apart, either side of the putter-length spot.'],
       kind: 'tap',
       reps: 10,
       prompt: 'Roll the next ball. Did it go through the gate?',
@@ -216,15 +217,15 @@ export const MODULES: Module[] = [
     step: 'Factor',
     title: 'Uphill and downhill',
     summary: 'How the hill along the putt changes the curve.',
-    unlocks: 'Hill effect on Quick Read',
+    unlocks: 'Hill effect when reading with sticks',
     lessons: [
       {
         id: 'hill-1',
         title: 'Hill changes the curve',
         minutes: 3,
         cards: [
-          { title: 'Uphill curves less', body: 'Uphill putts are hit harder and slow down quickly near the end, so they spend less time drifting. They curve less than the same tilt on the flat.', picture: 'hill' },
-          { title: 'Downhill curves more', body: 'Downhill putts are hit softly and keep rolling slowly. Gravity has longer to act, so they curve more. Give them extra.' },
+          { title: 'Uphill curves less', body: 'Uphill putts are hit harder and slow down quickly near the end, so they spend less time drifting. They curve less than the same tilt on the flat.', picture: 'uphill' },
+          { title: 'Downhill curves more', body: 'Downhill putts are hit softly and keep rolling slowly. Gravity has longer to act, so they curve more. Give them extra.', picture: 'downhill' },
         ],
         quiz: [
           { q: 'Downhill putts curve…', options: ['Less', 'More'], answer: 1, why: 'They roll slowly for longer.' },
@@ -256,8 +257,8 @@ export const MODULES: Module[] = [
         minutes: 3,
         cards: [
           { title: 'When one read is not enough', body: 'For putts over about 6 m, or when the green changes slope along the way, take two reads: one in the ball half, one in the hole half.', picture: 'two-spot' },
-          { title: 'The hole half counts more', body: 'The ball is slowest near the hole, so the app gives the hole-half read about two thirds of the weight.' },
-          { title: 'Two-way breaks', body: 'If the two reads point opposite ways, it is a double breaker. Trust the hole half for the start line, and keep the pace firm enough to hold.' },
+          { title: 'The hole half counts more', body: 'The ball is slowest near the hole, so the app gives the hole-half read about two thirds of the weight.', picture: 'hole-weight' },
+          { title: 'Two-way breaks', body: 'If the two reads point opposite ways, it is a double breaker. Trust the hole half for the start line, and keep the pace firm enough to hold.', picture: 'two-way' },
         ],
         quiz: [
           { q: 'Which half of a long putt counts more?', options: ['Ball half', 'Hole half', 'Both the same'], answer: 1, why: 'The ball is slowest there.' },
@@ -267,10 +268,10 @@ export const MODULES: Module[] = [
     ],
     drill: {
       title: 'Two-spot read',
-      setup: ['Pick an 8 m putt.', 'Read it from the ball half and the hole half with Quick Read, then putt.'],
+      setup: ['Pick an 8 m putt.', 'Read it from the ball half and the hole half with the sticks, then putt.'],
       kind: 'tap',
       reps: 5,
-      prompt: 'Do a two-spot Quick Read and putt. Did you finish within a putter length of the hole?',
+      prompt: 'Do a two-spot read with the sticks and putt. Did you finish within a putter length of the hole?',
       passAt: 3,
       pass: '3 of 5 within a putter length',
     },

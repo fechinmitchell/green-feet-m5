@@ -1,6 +1,6 @@
 // Everything is saved on the phone (no signal needed on the practice green).
 import { useSyncExternalStore } from 'react';
-import Storage from 'expo-sqlite/kv-store';
+import { storage } from './storage';
 import type { Calibration, Side } from '../core';
 
 const KEY = 'greenfeet.app.v1';
@@ -17,6 +17,7 @@ export type Putt = {
   aim: { cross: number; along: number; cups?: number; balls?: number; breaks: string } | null;
   outcome: Outcome | null;
   demo: boolean;
+  source?: 'sticks' | 'feel';
 };
 
 export type DrillResult = { at: number; score: number; total: number; passed: boolean };
@@ -33,6 +34,10 @@ export type State = {
     units: 'cups' | 'cm';
     speak: boolean;
     session: 'green' | 'round';
+    onboarded: boolean;
+    distUnit: 'm' | 'ft';
+    hideSignIn: boolean; // the player dismissed the sign-in nudge on Home
+    stimp: number | null; // a Stimp reading, if the player knows it; otherwise `speed` is used
   };
   calibration: Partial<Record<Side, Calibration>>;
   putts: Putt[];
@@ -52,6 +57,10 @@ const defaults: State = {
     units: 'cups',
     speak: true,
     session: 'green',
+    onboarded: false,
+    distUnit: 'm',
+    hideSignIn: false,
+    stimp: null,
   },
   calibration: {},
   putts: [],
@@ -61,7 +70,7 @@ const defaults: State = {
 
 function read(): State {
   try {
-    const raw = Storage.getItemSync(KEY);
+    const raw = storage.get(KEY);
     if (!raw) return structuredClone(defaults);
     const data = JSON.parse(raw);
     return { ...structuredClone(defaults), ...data, settings: { ...defaults.settings, ...data.settings } };
@@ -75,7 +84,7 @@ const listeners = new Set<() => void>();
 
 function write() {
   try {
-    Storage.setItemSync(KEY, JSON.stringify(state));
+    storage.set(KEY, JSON.stringify(state));
   } catch {
     /* keep working in memory */
   }
@@ -108,6 +117,19 @@ export const store = {
   },
   addDrill(moduleId: string, r: DrillResult) {
     state = { ...state, drills: { ...state.drills, [moduleId]: [...(state.drills[moduleId] || []), r].slice(-20) } };
+    write();
+  },
+  /** Fold in progress saved to the player's account (from another device). */
+  mergeRemote(remote: Partial<Pick<State, 'putts' | 'lessonsDone' | 'drills'>>) {
+    const byAt = new Map<number, Putt>();
+    for (const p of [...(remote.putts || []), ...state.putts]) byAt.set(p.at, p);
+    const putts = [...byAt.values()].sort((a, b) => a.at - b.at).slice(-500);
+    const drills: State['drills'] = { ...state.drills };
+    for (const [k, list] of Object.entries(remote.drills || {})) {
+      const seen = new Set((drills[k] || []).map((r) => r.at));
+      drills[k] = [...(drills[k] || []), ...list.filter((r) => !seen.has(r.at))].sort((a, b) => a.at - b.at).slice(-20);
+    }
+    state = { ...state, putts, lessonsDone: { ...(remote.lessonsDone || {}), ...state.lessonsDone }, drills };
     write();
   },
   clearHistory() {

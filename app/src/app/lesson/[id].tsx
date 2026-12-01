@@ -5,13 +5,19 @@ import { lessonById } from '../../learn/content';
 import { store } from '../../state/store';
 import { B, Button, Card, Chips, P, Screen, s } from '../../ui/kit';
 import { C } from '../../ui/theme';
+import { LessonArt } from '../../ui/LessonArt';
 
 export default function LessonScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const found = lessonById(String(id));
   const [i, setI] = useState(0);
   const [answers, setAnswers] = useState<Record<number, number>>({});
-  if (!found) return <Screen><P>Lesson not found.</P></Screen>;
+  if (!found)
+    return (
+      <Screen>
+        <P>Lesson not found.</P>
+      </Screen>
+    );
   const { lesson, module } = found;
   const nCards = lesson.cards.length;
   const inQuiz = i >= nCards;
@@ -32,9 +38,16 @@ export default function LessonScreen() {
       </View>
 
       {!inQuiz && card && (
-        <Card>
-          <Text style={{ fontSize: 22, fontWeight: '800', color: C.ink }}>{card.title}</Text>
-          <P>{card.body}</P>
+        <Card style={{ padding: 0, overflow: 'hidden', gap: 0 }}>
+          {card.picture && (
+            <View style={{ backgroundColor: C.bg, padding: 12 }}>
+              <LessonArt picture={card.picture} />
+            </View>
+          )}
+          <View style={{ padding: 16, gap: 8 }}>
+            <Text style={{ fontSize: 22, fontWeight: '800', color: C.ink }}>{card.title}</Text>
+            <P>{card.body}</P>
+          </View>
         </Card>
       )}
 
@@ -42,8 +55,17 @@ export default function LessonScreen() {
         lesson.quiz.map((q, n) => (
           <Card key={n} tone={answers[n] == null ? undefined : answers[n] === q.answer ? 'good' : 'bad'}>
             <B>{q.q}</B>
-            <Chips value={answers[n] != null ? String(answers[n]) : null} onChange={(v) => setAnswers({ ...answers, [n]: Number(v) })} options={q.options.map((o, k) => ({ value: String(k), label: o }))} />
-            {answers[n] != null && <P muted>{answers[n] === q.answer ? 'Right. ' : 'Not quite. '}{q.why}</P>}
+            <Chips
+              value={answers[n] != null ? String(answers[n]) : null}
+              onChange={(v) => setAnswers({ ...answers, [n]: Number(v) })}
+              options={q.options.map((o, k) => ({ value: String(k), label: o }))}
+            />
+            {answers[n] != null && (
+              <P muted>
+                {answers[n] === q.answer ? 'Right. ' : 'Not quite. '}
+                {q.why}
+              </P>
+            )}
           </Card>
         ))}
 

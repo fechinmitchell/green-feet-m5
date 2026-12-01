@@ -135,7 +135,7 @@ export default function Calibrate() {
     return (
       <Screen>
         <P>{h.sticks.length ? 'Waking your sticks… usually under 15 s. Press A on a stick to wake it now.' : 'Pair your sticks first.'}</P>
-        <Button kind="primary" title="Sticks" onPress={() => router.push('/sticks')} />
+        <Button kind="primary" title="Connect sticks" onPress={() => router.push('/sticks')} />
       </Screen>
     );
   }
@@ -150,7 +150,7 @@ export default function Calibrate() {
             <P muted>Slope where you stood: {c!.spotSlopePct.toFixed(1)}%. Turning around cancels it, so calibrating on a slope is fine.</P>
           </Card>
         ))}
-        <Button kind="primary" title="Quick Read" onPress={() => router.replace('/read')} />
+        <Button kind="primary" title="Read a putt" onPress={() => router.replace('/read')} />
         <Button kind="ghost" title="Calibrate again" onPress={restart} />
       </Screen>
     );

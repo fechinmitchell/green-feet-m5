@@ -1,4 +1,9 @@
 {
-  "rewrites": [{ "source": "/((?!firmware/|assets/|icon).*)", "destination": "/index.html" }],
+  "buildCommand": "bash build-all.sh",
+  "outputDirectory": "dist",
+  "rewrites": [
+    { "source": "/classic/:path*", "destination": "/classic/index.html" },
+    { "source": "/((?!firmware/|assets/|_expo/|classic/|icon|favicon).*)", "destination": "/index.html" }
+  ],
   "headers": [{ "source": "/firmware/(.*)", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }]
 }

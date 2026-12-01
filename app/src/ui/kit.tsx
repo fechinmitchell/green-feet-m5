@@ -2,17 +2,65 @@ import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { C, R } from './theme';
+import { MAX, useLayout } from './layout';
 
-export function Screen({ children, scroll = true }: { children: ReactNode; scroll?: boolean }) {
+/** A page. On tablets and computers content is centred and padded more; `width` picks how wide it may grow. */
+export function Screen({ children, scroll = true, pad = true, width = 'read' }: { children: ReactNode; scroll?: boolean; pad?: boolean; width?: keyof typeof MAX }) {
+  const { gutter, wide } = useLayout();
+  const body = <View style={[s.column, { maxWidth: MAX[width] }, pad && s.pad, pad && { paddingHorizontal: gutter, paddingTop: wide ? 28 : 16, gap: wide ? 16 : 12 }]}>{children}</View>;
   return (
     <SafeAreaView style={s.safe} edges={['left', 'right', 'bottom']}>
-      {scroll ? <ScrollView contentContainerStyle={s.pad}>{children}</ScrollView> : <View style={s.pad}>{children}</View>}
+      {scroll ? <ScrollView contentContainerStyle={{ flexGrow: 1 }}>{body}</ScrollView> : body}
     </SafeAreaView>
   );
 }
 
 export function H1({ children }: { children: ReactNode }) {
-  return <Text style={s.h1}>{children}</Text>;
+  const { wide } = useLayout();
+  return <Text style={[s.h1, wide && { fontSize: 34 }]}>{children}</Text>;
+}
+
+/** Two columns side by side on tablets and computers, stacked on phones. */
+export function Split({ left, right }: { left: ReactNode; right: ReactNode }) {
+  const { wide } = useLayout();
+  if (!wide)
+    return (
+      <>
+        {left}
+        {right}
+      </>
+    );
+  return (
+    <View style={{ flexDirection: 'row', gap: 16, alignItems: 'flex-start' }}>
+      <View style={{ flex: 1, gap: 14 }}>{left}</View>
+      <View style={{ flex: 1, gap: 14 }}>{right}</View>
+    </View>
+  );
+}
+
+/** Lays children out in `cols` equal columns (one column on phones unless phoneCols is set). */
+export function Grid({ children, cols = 2, phoneCols = 1, gap = 14 }: { children: ReactNode; cols?: number; phoneCols?: number; gap?: number }) {
+  const { size } = useLayout();
+  const n = size === 'phone' ? phoneCols : cols;
+  const items = (Array.isArray(children) ? children : [children]).flat().filter(Boolean) as ReactNode[];
+  const rows: ReactNode[][] = [];
+  for (let i = 0; i < items.length; i += n) rows.push(items.slice(i, i + n));
+  return (
+    <View style={{ gap }}>
+      {rows.map((row, r) => (
+        <View key={r} style={{ flexDirection: 'row', gap }}>
+          {row.map((child, c) => (
+            <View key={c} style={{ flex: 1, minWidth: 0 }}>
+              {child}
+            </View>
+          ))}
+          {Array.from({ length: n - row.length }).map((_, k) => (
+            <View key={`pad${k}`} style={{ flex: 1 }} />
+          ))}
+        </View>
+      ))}
+    </View>
+  );
 }
 export function P({ children, muted, center }: { children: ReactNode; muted?: boolean; center?: boolean }) {
   return <Text style={[s.p, muted && s.muted, center && { textAlign: 'center' }]}>{children}</Text>;
@@ -22,7 +70,19 @@ export function B({ children }: { children: ReactNode }) {
 }
 
 export function Card({ children, tone, style }: { children: ReactNode; tone?: 'good' | 'bad' | 'warn'; style?: ViewStyle }) {
-  return <View style={[s.card, tone === 'good' && { backgroundColor: C.greenSoft }, tone === 'bad' && { backgroundColor: C.flagSoft }, tone === 'warn' && { borderColor: C.sun, backgroundColor: C.sunSoft }, style]}>{children}</View>;
+  return (
+    <View
+      style={[
+        s.card,
+        tone === 'good' && { backgroundColor: C.greenSoft },
+        tone === 'bad' && { backgroundColor: C.flagSoft },
+        tone === 'warn' && { borderColor: C.sun, backgroundColor: C.sunSoft },
+        style,
+      ]}
+    >
+      {children}
+    </View>
+  );
 }
 
 export function Button({ title, sub, onPress, kind = 'plain', disabled }: { title: string; sub?: string; onPress: () => void; kind?: 'primary' | 'plain' | 'ghost'; disabled?: boolean }) {
@@ -79,13 +139,16 @@ export function Stepper({ label, value, onMinus, onPlus }: { label: string; valu
   );
 }
 
+export const shadow = { shadowColor: '#0B2214', shadowOpacity: 0.08, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 2 } as const;
+
 export const s = StyleSheet.create({
   safe: { flex: 1, backgroundColor: C.bg },
+  column: { width: '100%', maxWidth: 560, alignSelf: 'center' },
   pad: { padding: 16, gap: 12, paddingBottom: 40 },
   h1: { fontSize: 28, fontWeight: '800', color: C.ink, letterSpacing: -0.5 },
   p: { fontSize: 16, color: C.ink, lineHeight: 22 },
   muted: { color: C.muted, fontSize: 14, lineHeight: 20 },
-  card: { backgroundColor: C.card, borderRadius: R, borderWidth: 1, borderColor: C.line, padding: 14, gap: 10 },
+  card: { backgroundColor: C.card, borderRadius: R, borderWidth: 1, borderColor: C.line, padding: 14, gap: 10, ...shadow },
   btn: { borderRadius: R, borderWidth: 2, borderColor: C.ink, paddingVertical: 14, paddingHorizontal: 16, alignItems: 'center', backgroundColor: C.card },
   btnPrimary: { backgroundColor: C.green, borderColor: C.green },
   btnGhost: { borderStyle: 'dashed', borderColor: C.line, backgroundColor: 'transparent' },
