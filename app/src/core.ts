@@ -20,13 +20,14 @@ export type Aim = {
   hill: 'flat' | 'uphill' | 'downhill';
   twoWay: boolean;
   distanceM?: number;
+  stimp?: number;
   ok?: boolean;
   holeCm?: number;
   cups?: number;
   spotCm?: number;
   balls?: number;
 };
-export type AimOptions = { speed?: string; holeWeight?: number; breakScale?: number; distanceM?: number | null; putterM?: number };
+export type AimOptions = { speed?: string; stimp?: number | null; holeWeight?: number; breakScale?: number; distanceM?: number | null; putterM?: number };
 
 /** Typed wrapper around the shared aimFromReadings. */
 export function aimOf(readings: { cross: number; along: number }[], opts: AimOptions = {}): Aim | null {

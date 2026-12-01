@@ -1,9 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { SPEEDS } from '../core';
-import { store, useStore, type Speed } from '../state/store';
 import { Icon, type IconName } from './Icon';
-import { Chips, shadow } from './kit';
+import { shadow } from './kit';
 import { C, R } from './theme';
 
 /** A big destination card on the home screen. */
@@ -59,10 +57,4 @@ export function SectionTitle({ children }: { children: ReactNode }) {
   return <Text style={{ fontSize: 13, fontWeight: '800', letterSpacing: 1, color: C.muted, marginTop: 8 }}>{children}</Text>;
 }
 
-/** Green speed picker, shared by both ways of reading. */
-export function PacePicker() {
-  const { settings } = useStore();
-  return (
-    <Chips value={settings.speed} onChange={(speed: Speed) => store.setSettings({ speed })} options={(Object.keys(SPEEDS) as Speed[]).map((k) => ({ value: k, label: SPEEDS[k].label }))} />
-  );
-}
+export { PacePicker } from './Pickers';

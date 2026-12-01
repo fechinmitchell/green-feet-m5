@@ -35,6 +35,8 @@ export type State = {
     speak: boolean;
     session: 'green' | 'round';
     onboarded: boolean;
+    distUnit: 'm' | 'ft';
+    stimp: number | null; // a Stimp reading, if the player knows it; otherwise `speed` is used
   };
   calibration: Partial<Record<Side, Calibration>>;
   putts: Putt[];
@@ -55,6 +57,8 @@ const defaults: State = {
     speak: true,
     session: 'green',
     onboarded: false,
+    distUnit: 'm',
+    stimp: null,
   },
   calibration: {},
   putts: [],
@@ -111,6 +115,19 @@ export const store = {
   },
   addDrill(moduleId: string, r: DrillResult) {
     state = { ...state, drills: { ...state.drills, [moduleId]: [...(state.drills[moduleId] || []), r].slice(-20) } };
+    write();
+  },
+  /** Fold in progress saved to the player's account (from another device). */
+  mergeRemote(remote: Partial<Pick<State, 'putts' | 'lessonsDone' | 'drills'>>) {
+    const byAt = new Map<number, Putt>();
+    for (const p of [...(remote.putts || []), ...state.putts]) byAt.set(p.at, p);
+    const putts = [...byAt.values()].sort((a, b) => a.at - b.at).slice(-500);
+    const drills: State['drills'] = { ...state.drills };
+    for (const [k, list] of Object.entries(remote.drills || {})) {
+      const seen = new Set((drills[k] || []).map((r) => r.at));
+      drills[k] = [...(drills[k] || []), ...list.filter((r) => !seen.has(r.at))].sort((a, b) => a.at - b.at).slice(-20);
+    }
+    state = { ...state, putts, lessonsDone: { ...(remote.lessonsDone || {}), ...state.lessonsDone }, drills };
     write();
   },
   clearHistory() {

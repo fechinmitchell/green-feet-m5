@@ -1,6 +1,7 @@
 import { Text, View } from 'react-native';
 import { bandAccuracy, feelScore, missPattern } from '../learn/progress';
 import { useStore } from '../state/store';
+import { AccountCard } from '../ui/AccountCard';
 import { cupsText } from '../core';
 import { B, Card, P, Screen, s } from '../ui/kit';
 import { C } from '../ui/theme';
@@ -15,6 +16,7 @@ export default function Progress() {
   const logged = putts.filter((p) => p.outcome && p.outcome !== 'skipped').length;
   return (
     <Screen>
+      <AccountCard />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
         <Stat label="Feel score" value={feel != null ? `${feel}` : '–'} />
         <Stat label="Tilt band right" value={band != null ? `${band}%` : '–'} />

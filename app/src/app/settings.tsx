@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { Linking, Platform, Switch, Text, View } from 'react-native';
 import { store, useStore } from '../state/store';
+import { AccountCard } from '../ui/AccountCard';
 import { B, Button, Card, Chips, P, Screen, Stepper, s } from '../ui/kit';
 
 export default function Settings() {
@@ -8,6 +9,7 @@ export default function Settings() {
   const inches = Math.round(settings.putterM / 0.0254);
   return (
     <Screen>
+      <AccountCard />
       <Card>
         <View style={s.row}>
           <View style={{ flex: 1 }}>
@@ -31,7 +33,7 @@ export default function Settings() {
           onChange={(units) => store.setSettings({ units })}
           options={[
             { value: 'cups', label: 'Cups' },
-            { value: 'cm', label: 'Centimetres' },
+            { value: 'cm', label: 'cm or inches' },
           ]}
         />
       </Card>

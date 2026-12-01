@@ -7,9 +7,10 @@ import { useReady } from '../state/hooks';
 import { store, useStore, type Outcome } from '../state/store';
 import { FallLineArt, FeetArt } from '../ui/Art';
 import { Icon } from '../ui/Icon';
-import { B, Button, Card, Chips, H1, P, Screen, Split, Stepper, s } from '../ui/kit';
+import { B, Button, Card, Chips, H1, P, Screen, Split, s } from '../ui/kit';
 import { StartLineCard } from '../ui/StartLine';
-import { PacePicker } from '../ui/Tiles';
+import { DistancePicker, PacePicker } from '../ui/Pickers';
+import { speedLabel } from '../state/units';
 import { C } from '../ui/theme';
 
 const PACE_M = 0.9;
@@ -91,13 +92,7 @@ export default function Feel() {
         <>
           <H1>Set up the putt</H1>
           <Card>
-            <Stepper
-              label="Putt length"
-              value={`${distanceM.toFixed(1)} m`}
-              onMinus={() => setDistanceM(Math.max(0.5, +(distanceM - 0.5).toFixed(1)))}
-              onPlus={() => setDistanceM(Math.min(20, +(distanceM + 0.5).toFixed(1)))}
-            />
-            <P muted>About {Math.max(1, Math.round(distanceM / PACE_M))} paces from ball to hole.</P>
+            <DistancePicker value={distanceM} onChange={setDistanceM} />
           </Card>
           <Card>
             <B>Green speed</B>
@@ -185,7 +180,7 @@ export default function Feel() {
           <P muted>
             You felt a {TILT_BANDS.find((b) => b.key === band)?.label.toLowerCase()} tilt
             {aim.breaks === 'straight' ? '' : `, breaking ${aim.breaks}`}
-            {hill !== 'flat' ? `, ${hill}` : ''}, on {settings.speed === 'fast' ? 'quick' : settings.speed} greens.
+            {hill !== 'flat' ? `, ${hill}` : ''}, on {speedLabel(settings)} greens.
           </P>
           <Split
             left={<StartLineCard aim={aim} />}

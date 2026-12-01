@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { solveStartLine, rollBall, frictionForStimp, FT } from './roll.js';
+import { solveStartLine, rollBall, frictionForStimp, FT, puttPath } from './roll.js';
 
 const inches = (m) => m / 0.0254;
 
@@ -35,4 +35,15 @@ test('uphill breaks less, downhill more, longer putts more', () => {
 
 test('a downhill slope steeper than the green can hold is flagged', () => {
   assert.equal(solveStartLine({ distance: 3, cross: 1, along: -9, stimp: 13 }).ok, false);
+});
+
+test('puttPath ends near the hole and curves to the low side', () => {
+  const r = puttPath({ distance: 3, cross: 2, along: 0, stimp: 10 });
+  assert.ok(r.ok);
+  const last = r.points[r.points.length - 1];
+  assert.ok(last.x > 3 && last.x < 3.8, `stops just past the hole, got ${last.x}`);
+  // right side high: starts right (negative y) and finishes near the centre line
+  assert.ok(Math.min(...r.points.map((p) => p.y)) < -0.05);
+  const atHole = r.points.find((p) => p.x >= 3);
+  assert.ok(Math.abs(atHole.y) < 0.03, `passes the hole centre, off by ${atHole.y}`);
 });

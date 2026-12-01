@@ -2,6 +2,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useStore } from '../state/store';
 import { C } from '../ui/theme';
+import { UnitToggle } from '../ui/Pickers';
 
 // Opening any screen directly (a web link, a refresh) still leaves Home underneath it.
 export const unstable_settings = { initialRouteName: 'index' };
@@ -18,6 +19,7 @@ export default function RootLayout() {
           headerTitleStyle: { fontWeight: '700' },
           headerBackButtonDisplayMode: 'minimal',
           contentStyle: { backgroundColor: C.bg },
+          headerRight: () => <UnitToggle />,
         }}
       >
         {/* The welcome tour shows until the person has agreed to the practice-only rule. */}

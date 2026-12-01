@@ -7,8 +7,8 @@ import { useHub, useLiveSlope, useReady, useStickButton, useSticksLive } from '.
 import { useReading, type Slope } from '../state/reading';
 import { store, useStore, type Outcome } from '../state/store';
 import { StartLineCard } from '../ui/StartLine';
-import { PacePicker } from '../ui/Tiles';
-import { B, Button, Card, Chips, Meter, P, Screen, Stepper, s } from '../ui/kit';
+import { DistancePicker, PacePicker } from '../ui/Pickers';
+import { B, Button, Card, Chips, Meter, P, Screen, s } from '../ui/kit';
 import { C } from '../ui/theme';
 
 const PACE_M = 0.9; // one walking pace
@@ -112,13 +112,12 @@ export default function Read() {
       {stage === 'setup' && (
         <>
           <Card>
-            <Stepper label="Putt length" value={`${distanceM.toFixed(1)} m`} onMinus={() => setDistanceM(Math.max(0.5, +(distanceM - 0.5).toFixed(1)))} onPlus={() => setDistanceM(Math.min(20, +(distanceM + 0.5).toFixed(1)))} />
-            <P muted>About {Math.max(1, Math.round(distanceM / PACE_M))} paces from ball to hole.</P>
+            <DistancePicker value={distanceM} onChange={setDistanceM} />
           </Card>
           <Card>
             <B>Green speed</B>
             <PacePicker />
-            <P muted>Quicker greens break more. Roll a few putts first if you are not sure.</P>
+            <P muted>Faster greens break more. Roll a few putts first if you are not sure.</P>
           </Card>
           <Card>
             <B>Readings</B>

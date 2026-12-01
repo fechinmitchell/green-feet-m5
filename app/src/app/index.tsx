@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, Text, View } from 'react-native';
+import { useAccount } from '../account/account';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MODULES } from '../learn/content';
 import { feelScore, moduleStatus, nextStep } from '../learn/progress';
@@ -10,10 +11,12 @@ import { Icon } from '../ui/Icon';
 import { Grid, Meter, s, shadow } from '../ui/kit';
 import { MAX, useLayout } from '../ui/layout';
 import { MiniCard, NavCard, SectionTitle } from '../ui/Tiles';
+import { UnitToggle } from '../ui/Pickers';
 import { C, R } from '../ui/theme';
 
 export default function Home() {
   const hub = useHub();
+  const acct = useAccount();
   const state = useStore();
   const { settings, calibration, putts } = state;
   const { size, wide, gutter } = useLayout();
@@ -119,9 +122,15 @@ export default function Home() {
                 <Icon name="shoe-print" size={wide ? 26 : 22} color="#fff" />
                 <Text style={{ color: '#fff', fontSize: wide ? 22 : 20, fontWeight: '800' }}>Green Feet</Text>
               </View>
-              <Pressable accessibilityRole="button" accessibilityLabel="Settings" onPress={() => router.push('/settings')} hitSlop={10}>
-                <Icon name="cog" size={24} color="#fff" />
-              </Pressable>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+                <UnitToggle />
+                <Pressable accessibilityRole="button" accessibilityLabel={acct.user ? 'Your account' : 'Sign in'} onPress={() => router.push('/settings')} hitSlop={10}>
+                  {acct.user?.photo ? <Image source={{ uri: acct.user.photo }} style={{ width: 26, height: 26, borderRadius: 13 }} /> : <Icon name="account-circle" size={26} color="#fff" />}
+                </Pressable>
+                <Pressable accessibilityRole="button" accessibilityLabel="Settings" onPress={() => router.push('/settings')} hitSlop={10}>
+                  <Icon name="cog" size={24} color="#fff" />
+                </Pressable>
+              </View>
             </View>
             <Text
               style={{

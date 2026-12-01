@@ -34,7 +34,7 @@ export function frictionForStimp(stimp) {
  * Roll one ball. Returns where it is when it first reaches x = holeX (or null
  * if it stops before), and where it finally stops.
  */
-export function rollBall({ v0, angle, cross, along, decel, holeX, dt = 0.004, maxT = 30 }) {
+export function rollBall({ v0, angle, cross, along, decel, holeX, dt = 0.004, maxT = 30, path = null, every = 10 }) {
   const gx = -ROLL * G * (along / 100);
   const gy = ROLL * G * (cross / 100);
   let x = 0,
@@ -42,6 +42,8 @@ export function rollBall({ v0, angle, cross, along, decel, holeX, dt = 0.004, ma
   let vx = v0 * Math.cos(angle),
     vy = v0 * Math.sin(angle);
   let atHole = null;
+  let step = 0;
+  if (path) path.push({ x: 0, y: 0 });
   for (let t = 0; t < maxT; t += dt) {
     const v = Math.hypot(vx, vy);
     if (v < 0.005) {
@@ -64,11 +66,13 @@ export function rollBall({ v0, angle, cross, along, decel, holeX, dt = 0.004, ma
     y += ((vy + nvy) / 2) * dt;
     vx = nvx;
     vy = nvy;
+    if (path && ++step % every === 0) path.push({ x, y });
     if (!atHole && px < holeX && x >= holeX) {
       const f = (holeX - px) / (x - px);
       atHole = { y: py + f * (y - py), v: Math.hypot(vx, vy) };
     }
   }
+  if (path) path.push({ x, y });
   return { atHole, stop: { x, y } };
 }
 
@@ -126,4 +130,17 @@ export function solveStartLine({ distance, cross, along = 0, stimp = 10, past = 
     else lo = mid;
   }
   return { angle: best.angle, holeOffset: Math.tan(best.angle) * distance, v0: best.v0, ok: true };
+}
+
+/**
+ * The ball's path for a putt hit on its solved start line, for drawing.
+ * Returns { points: [{x, y}] in metres (x toward the hole, y to the left),
+ * angle, holeOffset, ok }. The path runs until the ball stops.
+ */
+export function puttPath({ distance, cross, along = 0, stimp = 10, past = 0.4 }) {
+  const line = solveStartLine({ distance, cross, along, stimp, past });
+  if (!line.ok) return { points: [], ...line };
+  const points = [];
+  rollBall({ v0: line.v0, angle: line.angle, cross, along, decel: frictionForStimp(stimp), holeX: distance, dt: 0.004, path: points, every: 8 });
+  return { points, ...line };
 }
