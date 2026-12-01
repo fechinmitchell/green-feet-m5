@@ -7,7 +7,7 @@ import { useReady } from '../state/hooks';
 import { store, useStore, type Outcome } from '../state/store';
 import { FallLineArt, FeetArt } from '../ui/Art';
 import { Icon } from '../ui/Icon';
-import { B, Button, Card, Chips, P, Screen, Stepper, s } from '../ui/kit';
+import { B, Button, Card, Chips, H1, P, Screen, Split, Stepper, s } from '../ui/kit';
 import { StartLineCard } from '../ui/StartLine';
 import { PacePicker } from '../ui/Tiles';
 import { C } from '../ui/theme';
@@ -48,7 +48,13 @@ export default function Feel() {
       speed: settings.speed,
       guess: null, // a feel read has nothing to check against, so it stays out of the feel score
       readings: [],
-      aim: { cross: aim.cross, along: aim.along, cups: aim.cups, balls: aim.balls, breaks: aim.breaks },
+      aim: {
+        cross: aim.cross,
+        along: aim.along,
+        cups: aim.cups,
+        balls: aim.balls,
+        breaks: aim.breaks,
+      },
       outcome: o,
       demo: false,
       source: 'feel',
@@ -69,15 +75,28 @@ export default function Feel() {
     <Screen>
       <View style={{ flexDirection: 'row', gap: 6 }}>
         {STEPS.map((k, i) => (
-          <View key={k} style={{ flex: 1, height: 5, borderRadius: 3, backgroundColor: i <= step ? C.green2 : C.line }} />
+          <View
+            key={k}
+            style={{
+              flex: 1,
+              height: 5,
+              borderRadius: 3,
+              backgroundColor: i <= step ? C.green2 : C.line,
+            }}
+          />
         ))}
       </View>
 
       {stage === 'setup' && (
         <>
-          <Text style={s.h1}>Set up the putt</Text>
+          <H1>Set up the putt</H1>
           <Card>
-            <Stepper label="Putt length" value={`${distanceM.toFixed(1)} m`} onMinus={() => setDistanceM(Math.max(0.5, +(distanceM - 0.5).toFixed(1)))} onPlus={() => setDistanceM(Math.min(20, +(distanceM + 0.5).toFixed(1)))} />
+            <Stepper
+              label="Putt length"
+              value={`${distanceM.toFixed(1)} m`}
+              onMinus={() => setDistanceM(Math.max(0.5, +(distanceM - 0.5).toFixed(1)))}
+              onPlus={() => setDistanceM(Math.min(20, +(distanceM + 0.5).toFixed(1)))}
+            />
             <P muted>About {Math.max(1, Math.round(distanceM / PACE_M))} paces from ball to hole.</P>
           </Card>
           <Card>
@@ -90,15 +109,21 @@ export default function Feel() {
 
       {stage === 'find' && (
         <>
-          <Text style={s.h1}>1 · Find the fall line</Text>
-          <Card>
-            <FallLineArt size={170} />
-          </Card>
-          <Card>
-            <Tip n="1" text="Stand back and look at the whole green. Where would a bucket of water run off?" />
-            <Tip n="2" text="That direction is the fall line. Every putt curves toward it." />
-            <Tip n="3" text="Walk to the low side of your line, about halfway. Looking up the slope makes it easier to see." />
-          </Card>
+          <H1>1 · Find the fall line</H1>
+          <Split
+            left={
+              <Card>
+                <FallLineArt size={190} />
+              </Card>
+            }
+            right={
+              <Card>
+                <Tip n="1" text="Stand back and look at the whole green. Where would a bucket of water run off?" />
+                <Tip n="2" text="That direction is the fall line. Every putt curves toward it." />
+                <Tip n="3" text="Walk to the low side of your line, about halfway. Looking up the slope makes it easier to see." />
+              </Card>
+            }
+          />
           <Button kind="primary" title="Next: feel the tilt" onPress={() => setStage('feel')} />
           <Button kind="ghost" title="Back" onPress={() => setStage('setup')} />
         </>
@@ -106,36 +131,49 @@ export default function Feel() {
 
       {stage === 'feel' && (
         <>
-          <Text style={s.h1}>2 · Feel the tilt</Text>
-          <Card>
-            <FeetArt low={breaks === 'right' ? 'right' : 'left'} size={140} />
-            <P>Straddle the line halfway, facing the hole, feet shoulder-width apart. Close your eyes for five seconds. Which foot carries more weight? That is the low side.</P>
-          </Card>
-          <Card>
-            <B>The heavier foot is…</B>
-            <Chips
-              value={breaks}
-              onChange={setBreaks}
-              options={[
-                { value: 'left', label: '← Left foot' },
-                { value: 'straight', label: 'Even' },
-                { value: 'right', label: 'Right foot →' },
-              ]}
-            />
-            <B>How strong is the tilt?</B>
-            <Chips value={band} onChange={setBand} options={TILT_BANDS.map((b) => ({ value: b.key, label: b.label }))} />
-            <P muted>Flat: you can’t tell. Gentle: a slight lean. Moderate: clear. Strong: you want to step to keep balance. Severe: hard to stand still.</P>
-            <B>Uphill or downhill to the hole?</B>
-            <Chips
-              value={hill}
-              onChange={setHill}
-              options={[
-                { value: 'uphill', label: 'Uphill' },
-                { value: 'flat', label: 'Level' },
-                { value: 'downhill', label: 'Downhill' },
-              ]}
-            />
-          </Card>
+          <H1>2 · Feel the tilt</H1>
+          <Split
+            left={
+              <Card>
+                <FeetArt low={breaks === 'right' ? 'right' : 'left'} size={170} />
+                <P>Straddle the line halfway, facing the hole, feet shoulder-width apart. Close your eyes for five seconds. Which foot carries more weight? That is the low side.</P>
+              </Card>
+            }
+            right={
+              <Card>
+                <B>The heavier foot is…</B>
+                <Chips
+                  value={breaks}
+                  onChange={setBreaks}
+                  options={[
+                    { value: 'left', label: '← Left foot' },
+                    { value: 'straight', label: 'Even' },
+                    { value: 'right', label: 'Right foot →' },
+                  ]}
+                />
+                <B>How strong is the tilt?</B>
+                <Chips
+                  value={band}
+                  onChange={setBand}
+                  options={TILT_BANDS.map((b) => ({
+                    value: b.key,
+                    label: b.label,
+                  }))}
+                />
+                <P muted>Flat: you can’t tell. Gentle: a slight lean. Moderate: clear. Strong: you want to step to keep balance. Severe: hard to stand still.</P>
+                <B>Uphill or downhill to the hole?</B>
+                <Chips
+                  value={hill}
+                  onChange={setHill}
+                  options={[
+                    { value: 'uphill', label: 'Uphill' },
+                    { value: 'flat', label: 'Level' },
+                    { value: 'downhill', label: 'Downhill' },
+                  ]}
+                />
+              </Card>
+            }
+          />
           <Button kind="primary" title="Show my start line" disabled={!band || !breaks} onPress={() => setStage('result')} />
           <Button kind="ghost" title="Back" onPress={() => setStage('find')} />
         </>
@@ -143,35 +181,48 @@ export default function Feel() {
 
       {stage === 'result' && aim && (
         <>
-          <Text style={s.h1}>3 · Fix your start line</Text>
+          <H1>3 · Fix your start line</H1>
           <P muted>
-            You felt a {TILT_BANDS.find((b) => b.key === band)?.label.toLowerCase()} tilt{aim.breaks === 'straight' ? '' : `, breaking ${aim.breaks}`}
+            You felt a {TILT_BANDS.find((b) => b.key === band)?.label.toLowerCase()} tilt
+            {aim.breaks === 'straight' ? '' : `, breaking ${aim.breaks}`}
             {hill !== 'flat' ? `, ${hill}` : ''}, on {settings.speed === 'fast' ? 'quick' : settings.speed} greens.
           </P>
-          <StartLineCard aim={aim} />
-          <Card>
-            <B>How did it go?</B>
-            <Chips
-              value={outcome}
-              onChange={(o) => !outcome && log(o)}
-              options={[
-                { value: 'holed', label: 'Holed' },
-                { value: 'high', label: 'High side' },
-                { value: 'low', label: 'Low side' },
-                { value: 'short', label: 'Short' },
-                { value: 'long', label: 'Long' },
-              ]}
-            />
-            {outcome && <P>{missAdvice(outcome, aim, settings.speed)}</P>}
-          </Card>
-          <Card tone="good">
-            <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
-              <Icon name="shoe-print" size={24} color={C.green} />
-              <P>{ready ? 'Want to know how close your feel was? Check this putt with the sticks.' : 'With the sticks on, you can check how close your feel was and train it faster.'}</P>
-            </View>
-            <Button title={ready ? 'Check with sticks' : 'Connect sticks'} onPress={() => router.push(ready ? '/read' : '/sticks')} />
-          </Card>
-          <Button kind="primary" title="Next putt" onPress={nextPutt} />
+          <Split
+            left={<StartLineCard aim={aim} />}
+            right={
+              <>
+                <Card>
+                  <B>How did it go?</B>
+                  <Chips
+                    value={outcome}
+                    onChange={(o) => !outcome && log(o)}
+                    options={[
+                      { value: 'holed', label: 'Holed' },
+                      { value: 'high', label: 'High side' },
+                      { value: 'low', label: 'Low side' },
+                      { value: 'short', label: 'Short' },
+                      { value: 'long', label: 'Long' },
+                    ]}
+                  />
+                  {outcome && <P>{missAdvice(outcome, aim, settings.speed)}</P>}
+                </Card>
+                <Card tone="good">
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      gap: 10,
+                      alignItems: 'center',
+                    }}
+                  >
+                    <Icon name="shoe-print" size={24} color={C.green} />
+                    <P>{ready ? 'Want to know how close your feel was? Check this putt with the sticks.' : 'With the sticks on, you can check how close your feel was and train it faster.'}</P>
+                  </View>
+                  <Button title={ready ? 'Check with sticks' : 'Connect sticks'} onPress={() => router.push(ready ? '/read' : '/sticks')} />
+                </Card>
+                <Button kind="primary" title="Next putt" onPress={nextPutt} />
+              </>
+            }
+          />
         </>
       )}
     </Screen>
@@ -181,7 +232,16 @@ export default function Feel() {
 function Tip({ n, text }: { n: string; text: string }) {
   return (
     <View style={{ flexDirection: 'row', gap: 10 }}>
-      <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: C.greenSoft, alignItems: 'center', justifyContent: 'center' }}>
+      <View
+        style={{
+          width: 26,
+          height: 26,
+          borderRadius: 13,
+          backgroundColor: C.greenSoft,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
         <Text style={{ color: C.green, fontWeight: '800' }}>{n}</Text>
       </View>
       <Text style={[s.p, { flex: 1 }]}>{text}</Text>

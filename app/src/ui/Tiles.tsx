@@ -15,7 +15,7 @@ export function NavCard({ icon, title, text, onPress, tone = 'light', badge, chi
       accessibilityLabel={title}
       onPress={onPress}
       style={({ pressed }) => [
-        { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: R + 4, backgroundColor: dark ? C.green : C.card, borderWidth: dark ? 0 : 1, borderColor: C.line, opacity: pressed ? 0.85 : 1, transform: [{ scale: pressed ? 0.99 : 1 }] },
+        { flexGrow: 1, flexDirection: 'row', alignItems: 'center', gap: 14, padding: 18, borderRadius: R + 4, backgroundColor: dark ? C.green : C.card, borderWidth: dark ? 0 : 1, borderColor: C.line, opacity: pressed ? 0.85 : 1, transform: [{ scale: pressed ? 0.99 : 1 }] },
         shadow,
       ]}
     >
@@ -46,7 +46,7 @@ export function MiniCard({ icon, title, text, onPress }: { icon: IconName; title
       accessibilityRole="button"
       accessibilityLabel={title}
       onPress={onPress}
-      style={({ pressed }) => [{ flex: 1, minWidth: 140, padding: 14, gap: 6, borderRadius: R + 4, backgroundColor: C.card, borderWidth: 1, borderColor: C.line, opacity: pressed ? 0.85 : 1 }, shadow]}
+      style={({ pressed }) => [{ flexGrow: 1, padding: 16, gap: 6, borderRadius: R + 4, backgroundColor: C.card, borderWidth: 1, borderColor: C.line, opacity: pressed ? 0.85 : 1 }, shadow]}
     >
       <Icon name={icon} size={24} color={C.green} />
       <Text style={{ fontSize: 16, fontWeight: '800', color: C.ink }}>{title}</Text>

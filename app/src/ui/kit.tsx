@@ -2,10 +2,12 @@ import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { C, R } from './theme';
+import { MAX, useLayout } from './layout';
 
-/** A page. On wide screens (tablets, the web) content stays a comfortable phone width. */
-export function Screen({ children, scroll = true, pad = true }: { children: ReactNode; scroll?: boolean; pad?: boolean }) {
-  const body = <View style={[s.column, pad && s.pad]}>{children}</View>;
+/** A page. On tablets and computers content is centred and padded more; `width` picks how wide it may grow. */
+export function Screen({ children, scroll = true, pad = true, width = 'read' }: { children: ReactNode; scroll?: boolean; pad?: boolean; width?: keyof typeof MAX }) {
+  const { gutter, wide } = useLayout();
+  const body = <View style={[s.column, { maxWidth: MAX[width] }, pad && s.pad, pad && { paddingHorizontal: gutter, paddingTop: wide ? 28 : 16, gap: wide ? 16 : 12 }]}>{children}</View>;
   return (
     <SafeAreaView style={s.safe} edges={['left', 'right', 'bottom']}>
       {scroll ? <ScrollView contentContainerStyle={{ flexGrow: 1 }}>{body}</ScrollView> : body}
@@ -14,7 +16,51 @@ export function Screen({ children, scroll = true, pad = true }: { children: Reac
 }
 
 export function H1({ children }: { children: ReactNode }) {
-  return <Text style={s.h1}>{children}</Text>;
+  const { wide } = useLayout();
+  return <Text style={[s.h1, wide && { fontSize: 34 }]}>{children}</Text>;
+}
+
+/** Two columns side by side on tablets and computers, stacked on phones. */
+export function Split({ left, right }: { left: ReactNode; right: ReactNode }) {
+  const { wide } = useLayout();
+  if (!wide)
+    return (
+      <>
+        {left}
+        {right}
+      </>
+    );
+  return (
+    <View style={{ flexDirection: 'row', gap: 16, alignItems: 'flex-start' }}>
+      <View style={{ flex: 1, gap: 14 }}>{left}</View>
+      <View style={{ flex: 1, gap: 14 }}>{right}</View>
+    </View>
+  );
+}
+
+/** Lays children out in `cols` equal columns (one column on phones unless phoneCols is set). */
+export function Grid({ children, cols = 2, phoneCols = 1, gap = 14 }: { children: ReactNode; cols?: number; phoneCols?: number; gap?: number }) {
+  const { size } = useLayout();
+  const n = size === 'phone' ? phoneCols : cols;
+  const items = (Array.isArray(children) ? children : [children]).flat().filter(Boolean) as ReactNode[];
+  const rows: ReactNode[][] = [];
+  for (let i = 0; i < items.length; i += n) rows.push(items.slice(i, i + n));
+  return (
+    <View style={{ gap }}>
+      {rows.map((row, r) => (
+        <View key={r} style={{ flexDirection: 'row', gap }}>
+          {row.map((child, c) => (
+            <View key={c} style={{ flex: 1, minWidth: 0 }}>
+              {child}
+            </View>
+          ))}
+          {Array.from({ length: n - row.length }).map((_, k) => (
+            <View key={`pad${k}`} style={{ flex: 1 }} />
+          ))}
+        </View>
+      ))}
+    </View>
+  );
 }
 export function P({ children, muted, center }: { children: ReactNode; muted?: boolean; center?: boolean }) {
   return <Text style={[s.p, muted && s.muted, center && { textAlign: 'center' }]}>{children}</Text>;
@@ -24,7 +70,19 @@ export function B({ children }: { children: ReactNode }) {
 }
 
 export function Card({ children, tone, style }: { children: ReactNode; tone?: 'good' | 'bad' | 'warn'; style?: ViewStyle }) {
-  return <View style={[s.card, tone === 'good' && { backgroundColor: C.greenSoft }, tone === 'bad' && { backgroundColor: C.flagSoft }, tone === 'warn' && { borderColor: C.sun, backgroundColor: C.sunSoft }, style]}>{children}</View>;
+  return (
+    <View
+      style={[
+        s.card,
+        tone === 'good' && { backgroundColor: C.greenSoft },
+        tone === 'bad' && { backgroundColor: C.flagSoft },
+        tone === 'warn' && { borderColor: C.sun, backgroundColor: C.sunSoft },
+        style,
+      ]}
+    >
+      {children}
+    </View>
+  );
 }
 
 export function Button({ title, sub, onPress, kind = 'plain', disabled }: { title: string; sub?: string; onPress: () => void; kind?: 'primary' | 'plain' | 'ghost'; disabled?: boolean }) {

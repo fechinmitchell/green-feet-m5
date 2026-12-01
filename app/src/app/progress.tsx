@@ -46,7 +46,7 @@ export default function Progress() {
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <View style={{ flexBasis: '47%', flexGrow: 1, backgroundColor: C.card, borderRadius: 14, borderWidth: 1, borderColor: C.line, padding: 14 }}>
+    <View style={{ flexBasis: 160, flexGrow: 1, backgroundColor: C.card, borderRadius: 14, borderWidth: 1, borderColor: C.line, padding: 14 }}>
       <Text style={{ fontSize: 28, fontWeight: '800', color: C.ink }}>{value}</Text>
       <Text style={s.muted}>{label}</Text>
     </View>

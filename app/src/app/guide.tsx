@@ -7,12 +7,19 @@ import { useStore } from '../state/store';
 import { FallLineArt, FeetArt, HillArt, SticksArt } from '../ui/Art';
 import { Icon, type IconName } from '../ui/Icon';
 import { PutterSpot } from '../ui/PutterSpot';
-import { Button, Card, Chips, P, Screen, s } from '../ui/kit';
+import { Button, Card, Chips, Grid, H1, P, Screen } from '../ui/kit';
+import { useLayout } from '../ui/layout';
 import { C } from '../ui/theme';
 
 type Mode = 'sticks' | 'feel';
 
-const STEPS: { key: string; icon: IconName; title: string; art: ReactNode; text: Record<Mode, string> }[] = [
+const STEPS: {
+  key: string;
+  icon: IconName;
+  title: string;
+  art: ReactNode;
+  text: Record<Mode, string>;
+}[] = [
   {
     key: 'find',
     icon: 'compass-outline',
@@ -59,9 +66,10 @@ export default function Guide() {
   const { calibration } = useStore();
   const ready = useReady(calibration);
   const [mode, setMode] = useState<Mode>('feel');
+  const { wide } = useLayout();
   return (
-    <Screen>
-      <Text style={s.h1}>The Fall Line Read</Text>
+    <Screen width="wide">
+      <H1>The Fall Line Read</H1>
       <P muted>Four steps, about twenty seconds on the green. Pick how you are reading today.</P>
       <Chips
         value={mode}
@@ -72,30 +80,60 @@ export default function Guide() {
         ]}
       />
       {mode === 'sticks' && (
-        <Card tone="good">
-          <SticksArt size={110} />
-          <P>Clip one stick on each shoe, then connect and calibrate them once per session. Calibrating takes about thirty seconds.</P>
-        </Card>
-      )}
-      {STEPS.map((st, i) => (
-        <Card key={st.key}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center' }}>
-              <Text style={{ color: '#fff', fontWeight: '800' }}>{i + 1}</Text>
-            </View>
-            <Text style={{ fontSize: 20, fontWeight: '800', color: C.ink, flex: 1 }}>{st.title}</Text>
-            <Icon name={st.icon} size={24} color={C.green2} />
+        <Card tone="good" style={wide ? { flexDirection: 'row', alignItems: 'center' } : undefined}>
+          <View style={wide ? { width: 200 } : undefined}>
+            <SticksArt size={110} />
           </View>
-          {st.art}
-          <P>{st.text[mode]}</P>
+          <View style={wide ? { flex: 1 } : undefined}>
+            <P>Clip one stick on each shoe, then connect and calibrate them once per session. Calibrating takes about thirty seconds.</P>
+          </View>
         </Card>
-      ))}
-      {mode === 'sticks' ? (
-        <Button kind="primary" title={ready ? 'Read a putt with sticks' : 'Connect my sticks'} onPress={() => router.push(ready ? '/read' : '/sticks')} />
-      ) : (
-        <Button kind="primary" title="Read a putt by feel" onPress={() => router.push('/feel')} />
       )}
-      <Button title="Take the full course" sub="Lessons and drills for each step" onPress={() => router.push('/learn')} />
+      <Grid cols={2}>
+        {STEPS.map((st, i) => (
+          <Card key={st.key} style={{ flexGrow: 1 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <View
+                style={{
+                  width: 34,
+                  height: 34,
+                  borderRadius: 17,
+                  backgroundColor: C.green,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <Text style={{ color: '#fff', fontWeight: '800' }}>{i + 1}</Text>
+              </View>
+              <Text
+                style={{
+                  fontSize: 20,
+                  fontWeight: '800',
+                  color: C.ink,
+                  flex: 1,
+                }}
+              >
+                {st.title}
+              </Text>
+              <Icon name={st.icon} size={24} color={C.green2} />
+            </View>
+            {st.art}
+            <P>{st.text[mode]}</P>
+          </Card>
+        ))}
+      </Grid>
+      <View style={wide ? { flexDirection: 'row', gap: 14 } : { gap: 12 }}>
+        <View style={wide ? { flex: 1 } : undefined}>
+          {mode === 'sticks' ? (
+            <Button kind="primary" title={ready ? 'Read a putt with sticks' : 'Connect my sticks'} onPress={() => router.push(ready ? '/read' : '/sticks')} />
+          ) : (
+            <Button kind="primary" title="Read a putt by feel" onPress={() => router.push('/feel')} />
+          )}
+        </View>
+        <View style={wide ? { flex: 1 } : undefined}>
+          <Button title="Take the full course" sub="Lessons and drills for each step" onPress={() => router.push('/learn')} />
+        </View>
+      </View>
     </Screen>
   );
 }
