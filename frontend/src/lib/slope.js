@@ -17,6 +17,8 @@
 // Turning around flips the ground slope but not the mounting error, so the
 // average of a1 and a2 is "up on level ground", whatever the slope you stood on.
 
+import { solveStartLine, CUP_M, BALL_M } from './roll.js';
+
 export const vec = {
   add: (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]],
   sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
@@ -90,14 +92,19 @@ export function standSlope(feet) {
   return { cross, along, feet: parts.length, spread };
 }
 
+// Green speed. Stimp numbers are rough club values; the player can nudge the
+// result with their personal break scale.
 export const SPEEDS = {
-  slow: { label: 'Slow', stimp: 8, factor: 0.8 },
-  medium: { label: 'Medium', stimp: 10, factor: 1.0 },
-  fast: { label: 'Fast', stimp: 12, factor: 1.25 },
+  slow: { label: 'Slow', stimp: 8 },
+  medium: { label: 'Medium', stimp: 10 },
+  fast: { label: 'Quick', stimp: 11.5 },
+  glassy: { label: 'Glassy', stimp: 13 },
 };
 
+export const PUTTER_M = 0.86; // a 34 inch putter
+
 /**
- * Combine one or two readings into an aim.
+ * Combine one or two readings into a start line (the Fall Line Read).
  *
  * Readings are taken standing on the line facing the hole, so a positive cross
  * slope means the right side is high and the ball breaks to the LEFT.
@@ -106,10 +113,13 @@ export const SPEEDS = {
  * Two readings (ball half, hole half): the hole half counts for 2/3 because the
  * ball is slowest there. This weighting is a starting point, tweak in settings.
  *
- * Fingers: starts at 1 finger per 1% on a medium green (AimPoint Express style),
- * scaled for green speed, nudged down uphill / up downhill, rounded to 1/2.
+ * With `distanceM` the roll model (roll.js) works out the start line:
+ *   cups   how far to the high side of the hole centre to start the ball
+ *   balls  how far to the high side of the far end of the putter, laid from
+ *          the ball toward the hole, to roll the ball over
+ * Without it only the slope is returned (cheap enough for live updates).
  */
-export function aimFromReadings(readings, { speed = 'medium', holeWeight = 2 / 3, fingerScale = 1 } = {}) {
+export function aimFromReadings(readings, { speed = 'medium', holeWeight = 2 / 3, breakScale = 1, distanceM = null, putterM = PUTTER_M } = {}) {
   const valid = readings.filter(Boolean);
   if (!valid.length) return null;
   let cross, along;
@@ -120,23 +130,61 @@ export function aimFromReadings(readings, { speed = 'medium', holeWeight = 2 / 3
     cross = ball.cross * (1 - holeWeight) + hole.cross * holeWeight;
     along = (ball.along + hole.along) / 2;
   }
-
-  const speedFactor = (SPEEDS[speed] || SPEEDS.medium).factor;
-  const slopeFactor = clamp(1 - 0.05 * along, 0.7, 1.3); // uphill breaks less, downhill more
-  const rawFingers = Math.abs(cross) * speedFactor * slopeFactor * fingerScale;
-  const fingers = Math.round(rawFingers * 2) / 2;
   const pct = Math.abs(cross);
-
-  return {
+  const straight = pct < 0.3;
+  const out = {
     cross,
     along,
     pct: round1(pct),
-    breaks: pct < 0.3 ? 'straight' : cross > 0 ? 'left' : 'right',
-    highSide: pct < 0.3 ? null : cross > 0 ? 'right' : 'left',
+    band: tiltBand(pct).key,
+    breaks: straight ? 'straight' : cross > 0 ? 'left' : 'right',
+    highSide: straight ? null : cross > 0 ? 'right' : 'left',
     hill: Math.abs(along) < 0.75 ? 'flat' : along > 0 ? 'uphill' : 'downhill',
-    fingers,
     twoWay: valid.length === 2 && Math.sign(valid[0].cross) !== Math.sign(valid[1].cross) && Math.abs(valid[0].cross) > 0.3 && Math.abs(valid[1].cross) > 0.3,
   };
+  if (distanceM == null) return out;
+
+  const stimp = (SPEEDS[speed] || SPEEDS.medium).stimp;
+  const line = straight ? { angle: 0, ok: true } : solveStartLine({ distance: distanceM, cross, along, stimp });
+  const angle = Math.abs(line.angle) * breakScale;
+  const holeM = Math.tan(angle) * distanceM;
+  const spotM = Math.tan(angle) * Math.min(putterM, distanceM);
+  return {
+    ...out,
+    distanceM,
+    ok: line.ok,
+    holeCm: Math.round(holeM * 100),
+    cups: roundHalf(holeM / CUP_M),
+    spotCm: Math.round(spotM * 1000) / 10,
+    balls: roundHalf(spotM / BALL_M),
+  };
+}
+
+/** Named tilt bands, used for guesses so players learn words before numbers. */
+export const TILT_BANDS = [
+  { key: 'flat', label: 'Flat', lo: 0, hi: 0.5, mid: 0.25 },
+  { key: 'gentle', label: 'Gentle', lo: 0.5, hi: 1.5, mid: 1 },
+  { key: 'moderate', label: 'Moderate', lo: 1.5, hi: 2.5, mid: 2 },
+  { key: 'strong', label: 'Strong', lo: 2.5, hi: 3.5, mid: 3 },
+  { key: 'severe', label: 'Severe', lo: 3.5, hi: Infinity, mid: 4 },
+];
+export function tiltBand(pct) {
+  const p = Math.abs(pct);
+  return TILT_BANDS.find((b) => p < b.hi) || TILT_BANDS[TILT_BANDS.length - 1];
+}
+
+/** "1½ cups left" style text. */
+export function cupsText(n) {
+  const whole = Math.floor(n);
+  const half = n - whole >= 0.5;
+  const num = whole === 0 && half ? '½' : `${whole}${half ? '½' : ''}`;
+  return `${num} ${n > 1 ? 'cups' : 'cup'}`;
+}
+export function ballsText(n) {
+  const whole = Math.floor(n);
+  const half = n - whole >= 0.5;
+  const num = whole === 0 && half ? '½' : `${whole}${half ? '½' : ''}`;
+  return `${num} ${n > 1 ? 'balls' : 'ball'}`;
 }
 
 /** A short coaching line comparing the player's guess with the measurement. */
@@ -171,18 +219,22 @@ export function missAdvice(outcome, aim, speed) {
   if (!aim) return null;
   switch (outcome) {
     case 'holed':
-      return 'Holed. The read and the speed matched.';
+      return 'Holed. The read and the pace matched.';
     case 'high':
-      return 'Missed on the high side: it broke less than expected. If this keeps happening, the greens are slower than set, or you hit it firmer than dying speed.';
+      return 'Missed on the high side: it broke less than the read. If this keeps happening, the greens are slower than set, or you hit it firmer than dying pace.';
     case 'low':
-      return `Missed low: it broke more than ${aim.fingers} finger${aim.fingers === 1 ? '' : 's'}. If this keeps happening, try ${speed === 'fast' ? 'adding half a finger' : 'setting the greens one speed faster'}.`;
+      return `Missed low: it broke more than ${aim.cups != null ? cupsText(aim.cups) : 'the read'}. If this keeps happening, try ${speed === 'glassy' ? 'raising your break scale in Settings' : 'setting the greens one speed faster'}.`;
     case 'short':
-      return 'Short putts break more. Aim for the ball to finish 30–45 cm past the hole.';
+      return 'Short putts break more. Aim for the ball to finish 30 to 45 cm past the hole.';
     case 'long':
-      return 'Firm putts break less, so the finger read only works at dying speed. Ease off a touch.';
+      return 'Firm putts break less, so the start line only holds at dying pace. Ease off a touch.';
     default:
       return null;
   }
+}
+
+function roundHalf(x) {
+  return Math.round(x * 2) / 2;
 }
 
 export function clamp(x, lo, hi) {

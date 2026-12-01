@@ -1,0 +1,106 @@
+import type { ReactNode } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { C, R } from './theme';
+
+export function Screen({ children, scroll = true }: { children: ReactNode; scroll?: boolean }) {
+  return (
+    <SafeAreaView style={s.safe} edges={['left', 'right', 'bottom']}>
+      {scroll ? <ScrollView contentContainerStyle={s.pad}>{children}</ScrollView> : <View style={s.pad}>{children}</View>}
+    </SafeAreaView>
+  );
+}
+
+export function H1({ children }: { children: ReactNode }) {
+  return <Text style={s.h1}>{children}</Text>;
+}
+export function P({ children, muted, center }: { children: ReactNode; muted?: boolean; center?: boolean }) {
+  return <Text style={[s.p, muted && s.muted, center && { textAlign: 'center' }]}>{children}</Text>;
+}
+export function B({ children }: { children: ReactNode }) {
+  return <Text style={{ fontWeight: '700' }}>{children}</Text>;
+}
+
+export function Card({ children, tone, style }: { children: ReactNode; tone?: 'good' | 'bad' | 'warn'; style?: ViewStyle }) {
+  return <View style={[s.card, tone === 'good' && { backgroundColor: C.greenSoft }, tone === 'bad' && { backgroundColor: C.flagSoft }, tone === 'warn' && { borderColor: C.sun, backgroundColor: C.sunSoft }, style]}>{children}</View>;
+}
+
+export function Button({ title, sub, onPress, kind = 'plain', disabled }: { title: string; sub?: string; onPress: () => void; kind?: 'primary' | 'plain' | 'ghost'; disabled?: boolean }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      disabled={disabled}
+      style={({ pressed }) => [s.btn, kind === 'primary' && s.btnPrimary, kind === 'ghost' && s.btnGhost, (pressed || disabled) && { opacity: disabled ? 0.4 : 0.75 }]}
+    >
+      <Text style={[s.btnText, kind === 'primary' && { color: '#fff' }]}>{title}</Text>
+      {sub ? <Text style={[s.btnSub, kind === 'primary' && { color: '#DDEBE1' }]}>{sub}</Text> : null}
+    </Pressable>
+  );
+}
+
+export function Chips<T extends string>({ value, options, onChange }: { value: T | null; options: { value: T; label: string }[]; onChange: (v: T) => void }) {
+  return (
+    <View style={s.chips} accessibilityRole="radiogroup">
+      {options.map((o) => {
+        const on = o.value === value;
+        return (
+          <Pressable key={o.value} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => onChange(o.value)} style={[s.chip, on && s.chipOn]}>
+            <Text style={[s.chipText, on && { color: '#fff' }]}>{o.label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+export function Meter({ frac }: { frac: number }) {
+  return (
+    <View style={s.meter}>
+      <View style={[s.meterFill, { width: `${Math.round(Math.min(1, Math.max(0, frac)) * 100)}%` }]} />
+    </View>
+  );
+}
+
+export function Stepper({ label, value, onMinus, onPlus }: { label: string; value: string; onMinus: () => void; onPlus: () => void }) {
+  return (
+    <View style={s.stepper}>
+      <Text style={s.p}>{label}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <Pressable accessibilityLabel={`Less ${label}`} onPress={onMinus} style={s.stepBtn}>
+          <Text style={s.stepBtnT}>−</Text>
+        </Pressable>
+        <Text style={[s.p, { fontWeight: '800', minWidth: 74, textAlign: 'center' }]}>{value}</Text>
+        <Pressable accessibilityLabel={`More ${label}`} onPress={onPlus} style={s.stepBtn}>
+          <Text style={s.stepBtnT}>+</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
+export const s = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: C.bg },
+  pad: { padding: 16, gap: 12, paddingBottom: 40 },
+  h1: { fontSize: 28, fontWeight: '800', color: C.ink, letterSpacing: -0.5 },
+  p: { fontSize: 16, color: C.ink, lineHeight: 22 },
+  muted: { color: C.muted, fontSize: 14, lineHeight: 20 },
+  card: { backgroundColor: C.card, borderRadius: R, borderWidth: 1, borderColor: C.line, padding: 14, gap: 10 },
+  btn: { borderRadius: R, borderWidth: 2, borderColor: C.ink, paddingVertical: 14, paddingHorizontal: 16, alignItems: 'center', backgroundColor: C.card },
+  btnPrimary: { backgroundColor: C.green, borderColor: C.green },
+  btnGhost: { borderStyle: 'dashed', borderColor: C.line, backgroundColor: 'transparent' },
+  btnText: { fontSize: 17, fontWeight: '700', color: C.ink },
+  btnSub: { fontSize: 12, color: C.muted, marginTop: 2 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chip: { borderRadius: 999, borderWidth: 1.5, borderColor: C.line, paddingVertical: 9, paddingHorizontal: 14, backgroundColor: C.card },
+  chipOn: { backgroundColor: C.green, borderColor: C.green },
+  chipText: { fontSize: 15, fontWeight: '600', color: C.ink },
+  meter: { height: 10, borderRadius: 5, backgroundColor: C.line, overflow: 'hidden' },
+  meterFill: { height: 10, backgroundColor: C.green2 },
+  stepper: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  stepBtn: { width: 44, height: 44, borderRadius: 22, borderWidth: 2, borderColor: C.ink, alignItems: 'center', justifyContent: 'center' },
+  stepBtnT: { fontSize: 22, fontWeight: '700', color: C.ink },
+  huge: { fontSize: 56, fontWeight: '800', color: C.ink, letterSpacing: -1 },
+  big: { fontSize: 30, fontWeight: '800', color: C.ink, textAlign: 'center' },
+  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
+});

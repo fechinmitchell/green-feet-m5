@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useHub, useLiveSlope, useStickButton, useStore, useFastStream, useSticksAwake } from '../hooks.js';
-import { aimFromReadings, coach, missAdvice, standSlope } from '../lib/slope.js';
+import { aimFromReadings, coach, missAdvice, standSlope, cupsText, ballsText, TILT_BANDS } from '../lib/slope.js';
+import { FT } from '../lib/roll.js';
 import { store } from '../lib/store.js';
-import { Chips, Fingers, Level, fmt } from '../components/ui.jsx';
+import { Chips, PutterSpot, Level, fmt } from '../components/ui.jsx';
 
 const PACE_FT = 3; // one normal walking pace is about 3 ft (0.9 m)
 const paces = (ft) => Math.max(1, Math.round(ft / PACE_FT));
@@ -22,7 +23,7 @@ export default function Putt() {
   const { settings, calibration, putts } = useStore();
   const learn = settings.mode === 'learn';
   const [step, setStep] = useState(learn ? 'guess' : 'measure');
-  const [guess, setGuess] = useState({ pct: 2, breaks: 'right' });
+  const [guess, setGuess] = useState({ band: 'gentle', pct: 1, breaks: 'right' });
   const [distance, setDistance] = useState(() => putts[putts.length - 1]?.distance ?? 12);
   const [editDistance, setEditDistance] = useState(false);
   const [guessed, setGuessed] = useState(false);
@@ -41,7 +42,7 @@ export default function Putt() {
 
   const ready = ['L', 'R'].some((s) => calibration[s] && hub.known(s));
   const wantReads = twoReads ? 2 : 1;
-  const aim = useMemo(() => aimFromReadings(readings, settings), [readings, settings]);
+  const aim = useMemo(() => aimFromReadings(readings, { ...settings, distanceM: distance * FT }), [readings, settings, distance]);
   const tip = guessed && step !== 'guess' ? coach(guess, aim) : null;
 
   // Demo feet follow where you'd be standing.
@@ -58,8 +59,12 @@ export default function Putt() {
       hub.display(twoReads ? `READ ${readings.length + 1}/2` : 'READ', 'GO', `${where},\nface hole,\npress A`);
     }
     if (step === 'result' && aim) {
-      const arrow = aim.breaks === 'left' ? '<' : aim.breaks === 'right' ? '>' : '|';
-      hub.display('BREAK', aim.breaks === 'left' ? `${arrow}${aim.pct}` : `${aim.pct}${arrow}`, `${aim.fingers} finger${aim.fingers === 1 ? '' : 's'}\n${aim.hill}\nB = read again`);
+      // The stick screen shows the start line: arrow toward the high side.
+      if (!aim.cups) hub.display('START', '|0', `hole centre\n${aim.hill}\nB = read again`);
+      else {
+        const arrow = aim.highSide === 'left' ? '<' : '>';
+        hub.display('START', aim.highSide === 'left' ? `${arrow}${aim.cups}` : `${aim.cups}${arrow}`, `cups ${aim.highSide}\n${aim.balls} ball @putter\nB = read again`);
+      }
     }
   }, [step, readings.length, twoReads, aim, hub, putts.length]);
 
@@ -104,7 +109,7 @@ export default function Putt() {
       guess: guessed ? guess : null,
       distance,
       readings: readings.map((r) => ({ cross: round2(r.cross), along: round2(r.along), spread: round2(r.spread) })),
-      aim: aim && { cross: round2(aim.cross), along: round2(aim.along), fingers: aim.fingers, breaks: aim.breaks },
+      aim: aim && { cross: round2(aim.cross), along: round2(aim.along), cups: aim.cups, balls: aim.balls, breaks: aim.breaks },
       outcome: result,
       demo: hub.demo,
     });
@@ -176,16 +181,14 @@ export default function Putt() {
             <li>Put your guess in below. Then the sticks check it.</li>
           </ol>
           <div className="card">
-            <label className="row-between" htmlFor="guess-pct">
-              <span>Your slope guess</span>
-              <b className="big-num">{fmt(guess.pct)}%</b>
-            </label>
-            <input id="guess-pct" type="range" min="0" max="5" step="0.5" value={guess.pct} onChange={(e) => setGuess({ ...guess, pct: Number(e.target.value) })} />
-            <div className="scale mono">
-              <span>flat</span>
-              <span>gentle 1–2</span>
-              <span>big 4–5</span>
-            </div>
+            <span>The tilt feels…</span>
+            <Chips
+              label="Tilt band"
+              value={guess.band}
+              onChange={(v) => setGuess({ ...guess, band: v, pct: TILT_BANDS.find((t) => t.key === v).mid })}
+              options={TILT_BANDS.map((t) => ({ value: t.key, label: t.label }))}
+            />
+            <small className="hint">Flat under ½% · Gentle ½–1½% · Moderate 1½–2½% · Strong 2½–3½% · Severe over 3½%</small>
           </div>
           <div className="card">
             <span>It breaks…</span>
@@ -343,18 +346,18 @@ export default function Putt() {
           </div>
 
           <div className="card">
-            <Fingers count={aim.fingers} highSide={aim.highSide} />
-            <p className="center">
-              <b>
-                {aim.fingers} finger{aim.fingers === 1 ? '' : 's'}
-              </b>
-              {!aim.highSide || aim.fingers === 0
-                ? ' · aim at the centre of the hole'
-                : aim.fingers <= 1
-                  ? ` · held just ${aim.highSide} of the hole centre (the high side)`
-                  : ` · stacked to the ${aim.highSide} (the high side)`}
+            <div className="read-big">
+              {!aim.ok ? 'Too steep to hold' : aim.cups ? <>Start {cupsText(aim.cups)} {aim.highSide}</> : 'Start at the hole centre'}
+            </div>
+            {aim.ok && <PutterSpot cups={aim.cups} balls={aim.balls} highSide={aim.highSide} />}
+            {aim.ok && aim.cups > 0 && (
+              <p className="center">
+                <b>Putter spot: {aim.balls ? `${ballsText(aim.balls)} ${aim.highSide}` : 'on the line'}</b> · lay your putter from the ball toward the hole centre and pick a spot {aim.balls ? `about ${fmt(aim.spotCm)} cm to the ${aim.highSide} of its far end` : 'at its far end'}.
+              </p>
+            )}
+            <p className="hint center">
+              {aim.ok ? 'Roll it over the spot at dying pace, so it would finish 30 to 45 cm past the hole.' : 'This downhill slope is steeper than the green can hold. Any putt will roll on past the hole.'}
             </p>
-            <p className="hint center">Arm straight, one eye closed. Put the edge of your first finger on the centre of the hole. Aim at the outer edge of the last finger. Roll it at dying speed.</p>
           </div>
 
           {readings.length === 2 && (
@@ -365,7 +368,7 @@ export default function Putt() {
           {readings[0]?.feet === 2 && readings[0].spread > 1.5 && (
             <div className="note">Your two feet read {fmt(readings[0].spread)}% apart. Check one foot isn’t on a ridge or in a dip, or that a stick hasn’t moved.</div>
           )}
-          {tip && <div className={`tip ${tip.dirOk ? '' : 'bad'}`}>You guessed <b>{fmt(guess.pct)}% {guess.breaks}</b>. {tip.text}</div>}
+          {tip && <div className={`tip ${tip.dirOk ? '' : 'bad'}`}>You guessed <b>{TILT_BANDS.find((t) => t.key === guess.band)?.label.toLowerCase()} {guess.breaks === 'straight' ? 'and straight' : `breaking ${guess.breaks}`}</b>; it's {fmt(aim.pct)}%. {tip.text}</div>}
 
           {step === 'result' && (
             <>
