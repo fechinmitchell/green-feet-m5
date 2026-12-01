@@ -1,11 +1,23 @@
 // Web Bluetooth (Chrome, Edge, Android browsers, and Bluefy on iPhone).
+//
+// Bluefy (and some Android phones) fail if two GATT operations overlap, so
+// every read, write and notification start goes through one queue, in order.
 import { NAME_PREFIX, SERVICE } from '../core';
 import type { Found, Link } from './types';
 
 const nav: any = typeof navigator !== 'undefined' ? navigator : {};
 export const bleSupport: { ok: boolean; why?: string } = nav.bluetooth
   ? { ok: true }
-  : { ok: false, why: 'This browser can’t use Bluetooth. On iPhone, open this page in the free Bluefy browser, or use Chrome on a computer or Android. Demo mode works everywhere.' };
+  : {
+      ok: false,
+      why: isIOS()
+        ? 'Safari on iPhone can’t use Bluetooth. Open this page in the free Bluefy browser from the App Store, or wait for the Green Feet app. Demo mode works here.'
+        : 'This browser can’t use Bluetooth. Use Chrome or Edge on a computer or Android phone. Demo mode works everywhere.',
+    };
+
+function isIOS() {
+  return /iPhone|iPad|iPod/.test(nav.userAgent || '') || (nav.platform === 'MacIntel' && nav.maxTouchPoints > 1);
+}
 export const pickerStyle = true; // the browser shows its own list of sticks
 
 /** The browser shows a picker; we return the one the user chose. */
@@ -32,6 +44,12 @@ export async function openLink(found: Found): Promise<Link> {
     }),
   ]);
   const svc = await (server as any).getPrimaryService(SERVICE);
+  let queue: Promise<unknown> = Promise.resolve();
+  const gatt = <T>(op: () => Promise<T>): Promise<T> => {
+    const next = queue.then(op, op);
+    queue = next.catch(() => {});
+    return next;
+  };
   const chars = new Map<string, any>();
   const chr = async (uuid: string) => {
     if (!chars.has(uuid)) chars.set(uuid, await svc.getCharacteristic(uuid));
@@ -40,25 +58,27 @@ export async function openLink(found: Found): Promise<Link> {
   const offs: (() => void)[] = [];
   return {
     async readText(uuid) {
-      return new TextDecoder().decode(await (await chr(uuid)).readValue());
+      return gatt(async () => new TextDecoder().decode(await (await chr(uuid)).readValue()));
     },
     monitor(uuid, cb) {
       const handler = (e: any) => cb(e.target.value as DataView);
-      chr(uuid)
-        .then(async (c) => {
-          c.addEventListener('characteristicvaluechanged', handler);
-          await c.startNotifications();
-        })
-        .catch(() => {});
+      gatt(async () => {
+        const c = await chr(uuid);
+        c.addEventListener('characteristicvaluechanged', handler);
+        await c.startNotifications();
+      }).catch(() => {}); // older sticks lack some characteristics (battery monitor)
       const off = () => chars.get(uuid)?.removeEventListener('characteristicvaluechanged', handler);
       offs.push(off);
       return off;
     },
     async write(uuid, text) {
-      const c = await chr(uuid);
       const data = new TextEncoder().encode(text);
-      if (c.writeValueWithoutResponse) await c.writeValueWithoutResponse(data).catch(() => c.writeValue(data));
-      else await c.writeValue(data);
+      await gatt(async () => {
+        const c = await chr(uuid);
+        // Bluefy has only the older writeValue; Chrome prefers the newer names.
+        if (c.writeValueWithoutResponse) await c.writeValueWithoutResponse(data).catch(() => c.writeValue(data));
+        else await c.writeValue(data);
+      });
     },
     onDisconnect(cb) {
       device.addEventListener('gattserverdisconnected', cb);

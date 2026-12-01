@@ -7,8 +7,11 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": false,
-      "bundleIdentifier": "com.greenfeet.app"
+      "supportsTablet": true,
+      "bundleIdentifier": "com.fechinmitchell.greenfeet",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -18,7 +21,7 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.greenfeet.app"
+      "package": "com.fechinmitchell.greenfeet"
     },
     "web": {
       "favicon": "./assets/favicon.png",
@@ -40,11 +43,22 @@
           "bluetoothAlwaysPermission": "Green Feet uses Bluetooth to talk to the slope sticks clipped to your shoes."
         }
       ],
-      "expo-font"
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 220,
+          "resizeMode": "contain",
+          "backgroundColor": "#1F5C3A"
+        }
+      ]
     ],
     "scheme": "greenfeet",
     "experiments": {
       "typedRoutes": true
-    }
+    },
+    "description": "Learn to read greens with your feet. A practice aid for the putting green.",
+    "backgroundColor": "#F4F6F2"
   }
 }
