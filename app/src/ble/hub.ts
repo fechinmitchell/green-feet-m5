@@ -266,7 +266,11 @@ export class Hub extends Emitter {
 
   async pair(found: Found) {
     const existing = this.sticks.find((s) => s instanceof RealStick && s.found.id === found.id);
-    if (existing) return existing;
+    if (existing) {
+      // Picking a known stick again (e.g. after it slept) reconnects it.
+      if (!existing.connected) await (existing as RealStick).connect();
+      return existing;
+    }
     const stick = new RealStick(found);
     await stick.connect();
     this.track(stick);

@@ -1,4 +1,5 @@
-import { Stack } from 'expo-router';
+import { router, Stack, useSegments } from 'expo-router';
+import { useEffect } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { useStore } from '../state/store';
 import { C } from '../ui/theme';
@@ -9,6 +10,12 @@ export const unstable_settings = { initialRouteName: 'index' };
 
 export default function RootLayout() {
   const { settings } = useStore();
+  const segments = useSegments();
+  // New visitors land on the welcome tour (the privacy page stays open to all).
+  useEffect(() => {
+    const here = segments[0] as string | undefined;
+    if (!settings.practiceOk && here !== 'welcome' && here !== 'privacy') router.replace('/welcome');
+  }, [settings.practiceOk, segments]);
   return (
     <>
       <StatusBar style="light" />
@@ -39,6 +46,8 @@ export default function RootLayout() {
         <Stack.Protected guard={!settings.practiceOk}>
           <Stack.Screen name="welcome" options={{ headerShown: false, title: 'Welcome' }} />
         </Stack.Protected>
+        {/* Always reachable, so the app stores can link to it. */}
+        <Stack.Screen name="privacy" options={{ title: 'Privacy' }} />
       </Stack>
     </>
   );
