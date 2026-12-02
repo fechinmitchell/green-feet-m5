@@ -1,1 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#1f5c37"/><rect x="16" y="14" width="13" height="34" rx="6.5" fill="#e9f5ec"/><rect x="35" y="18" width="13" height="34" rx="6.5" fill="#e9f5ec"/><circle cx="32" cy="54" r="3" fill="#f2c14e"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><clipPath id="r"><rect width="1024" height="1024" rx="220"/></clipPath><g clip-path="url(#r)"><defs>
+<linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3FA86A"/><stop offset="1" stop-color="#1F6B40"/></linearGradient>
+<radialGradient id="h" cx="0.5" cy="0.7" r="0.6"><stop offset="0" stop-color="#5CC487" stop-opacity="0.7"/><stop offset="1" stop-color="#5CC487" stop-opacity="0"/></radialGradient></defs>
+<rect width="1024" height="1024" fill="url(#g)"/>
+
+<ellipse cx="512" cy="760" rx="520" ry="300" fill="url(#h)"/><ellipse cx="420" cy="820" rx="230" ry="80" fill="#0C2416"/><rect x="390" y="150" width="64" height="670" rx="32" fill="#fff"/><path d="M440 150 L870 290 L440 450 Z" fill="#E0453A"/></g></svg>
