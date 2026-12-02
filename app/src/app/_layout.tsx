@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useStore } from '../state/store';
 import { C } from '../ui/theme';
 import { UnitToggle } from '../ui/Pickers';
+import { AppFrame } from '../ui/AppFrame';
 
 // Opening any screen directly (a web link, a refresh) still leaves Home underneath it.
 export const unstable_settings = { initialRouteName: 'index' };
@@ -17,7 +18,7 @@ export default function RootLayout() {
     if (!settings.practiceOk && here !== 'welcome' && here !== 'privacy') router.replace('/welcome');
   }, [settings.practiceOk, segments]);
   return (
-    <>
+    <AppFrame>
       <StatusBar style="light" />
       <Stack
         screenOptions={{
@@ -49,6 +50,6 @@ export default function RootLayout() {
         {/* Always reachable, so the app stores can link to it. */}
         <Stack.Screen name="privacy" options={{ title: 'Privacy' }} />
       </Stack>
-    </>
+    </AppFrame>
   );
 }
