@@ -50,3 +50,66 @@ export function dispCommand(title = '', value = '', sub = '') {
   const clean = (s) => String(s).replace(/[|]/g, '/').replace(/[^\x20-\x7E\n]/g, '').replace(/\n/g, '\\n');
   return `disp:${clean(title).slice(0, 10)}|${clean(value).slice(0, 6)}|${clean(sub).slice(0, 60)}`;
 }
+
+// ---- Putter Control (firmware 1.7.0+, info has "pc=1") ----
+export const PUTT = '6a4e0007-6f1d-4b8e-9f33-6f72e3f2a7c1';
+export const PHASES = ['idle', 'ready', 'back', 'through', 'follow'];
+
+/**
+ * One Putter Control packet (see firmware/src/putter.cpp) ->
+ *  { type: 'live', phase, theta, face, speed, ms, lean, lie }
+ *  { type: 'result', valid, left, n, tempo, backMs, downMs, face, path, speed, backM, thruM, lean }
+ *  { type: 'trace', n, first, points: [{ theta, face }] }
+ *  { type: 'cal', stage, pct, lie, aim, quality, ok, hand, armed }
+ * Angles in degrees (face + = open, path + = in to out, theta + = back), speed in m/s.
+ */
+export function parsePutt(dv) {
+  const le = true;
+  const t = String.fromCharCode(dv.getUint8(0));
+  if (t === 'L')
+    return {
+      type: 'live',
+      phase: PHASES[dv.getUint8(1)] || 'idle',
+      theta: dv.getInt16(2, le) / 100,
+      face: dv.getInt16(4, le) / 100,
+      speed: dv.getUint16(6, le) / 1000,
+      ms: dv.getUint16(8, le),
+      lean: dv.getInt16(10, le) / 10,
+      lie: dv.getInt16(12, le) / 10,
+    };
+  if (t === 'R')
+    return {
+      type: 'result',
+      valid: (dv.getUint8(1) & 1) !== 0,
+      left: (dv.getUint8(1) & 2) !== 0,
+      n: dv.getUint16(2, le),
+      tempo: dv.getUint16(4, le) / 100,
+      backMs: dv.getUint16(6, le),
+      downMs: dv.getUint16(8, le),
+      face: dv.getInt16(10, le) / 100,
+      path: dv.getInt16(12, le) / 100,
+      speed: dv.getUint16(14, le) / 1000,
+      backM: dv.getUint16(16, le) / 1000,
+      thruM: dv.getUint8(18) / 100,
+      lean: dv.getInt8(19) / 10,
+    };
+  if (t === 'T') {
+    const count = dv.getUint8(3);
+    const points = [];
+    for (let i = 0; i < count; i++) points.push({ theta: dv.getInt16(4 + i * 4, le) / 100, face: dv.getInt16(6 + i * 4, le) / 100 });
+    return { type: 'trace', n: dv.getUint8(1), first: dv.getUint8(2), points };
+  }
+  if (t === 'C')
+    return {
+      type: 'cal',
+      stage: dv.getUint8(1), // 1 twirling, 2 twirl done, 3 holding square, 4 square done, 9 try again
+      pct: dv.getUint8(2),
+      lie: dv.getInt16(3, le) / 10,
+      aim: dv.getInt16(5, le) / 10,
+      quality: dv.getInt16(7, le) / 1000,
+      ok: dv.getUint8(9) === 1,
+      hand: String.fromCharCode(dv.getUint8(10)),
+      armed: dv.getUint8(11) === 1,
+    };
+  return null;
+}

@@ -1,0 +1,111 @@
+// Putter Control: home of the stroke trainer.
+import { router } from 'expo-router';
+import { Pressable, Text, View } from 'react-native';
+import { hub } from '../../ble/hub';
+import { lastSession, stats, usePutter } from '../../putter/model';
+import { useHub } from '../../state/hooks';
+import { Icon, type IconName } from '../../ui/Icon';
+import { Button, Card, P, Screen, s, shadow } from '../../ui/kit';
+import { SectionTitle } from '../../ui/Tiles';
+import { C, R } from '../../ui/theme';
+
+function Drill({ icon, title, text, onPress }: { icon: IconName; title: string; text: string; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={onPress} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: R, backgroundColor: C.card, borderWidth: 1, borderColor: C.line, opacity: pressed ? 0.85 : 1 }, shadow]}>
+      <View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: C.greenSoft, alignItems: 'center', justifyContent: 'center' }}>
+        <Icon name={icon} size={24} color={C.green} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text style={{ fontSize: 16, fontWeight: '800', color: C.ink }}>{title}</Text>
+        <Text style={s.muted}>{text}</Text>
+      </View>
+      <Icon name="chevron-right" size={24} color={C.muted} />
+    </Pressable>
+  );
+}
+
+export default function PutterHome() {
+  const h = useHub();
+  const p = usePutter();
+  const stick = h.putterStick();
+  const oldFirmware = !stick && h.connected.length > 0;
+  const setUp = !!p.setupAt && !!p.hand;
+  const last = lastSession(p);
+  const st = stats(last);
+
+  const go = (mode: string) => router.push({ pathname: '/putter/play', params: { mode } });
+  const start = (mode: string) => (setUp ? go(mode) : router.push('/putter/setup'));
+
+  return (
+    <Screen>
+      <Card>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <View style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: stick ? C.greenSoft : C.bg }}>
+            <Icon name={stick ? 'bluetooth-connect' : 'bluetooth'} size={24} color={stick ? C.green : C.muted} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={{ fontSize: 16, fontWeight: '800', color: C.ink }}>{stick ? `Stick on your putter${stick.kind === 'demo' ? ' (demo)' : ''}` : 'No stick connected'}</Text>
+            <Text style={s.muted}>
+              {stick
+                ? `${stick.battery != null ? `${stick.battery}% · ` : ''}${p.hand ? (p.hand === 'L' ? 'left-handed' : 'right-handed') : 'not set up yet'}`
+                : oldFirmware
+                  ? 'Your stick needs the latest firmware (Settings > Update stick firmware).'
+                  : 'Connect one stick, or try the demo putter.'}
+            </Text>
+          </View>
+        </View>
+        {!stick ? (
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <View style={{ flex: 1 }}>
+              <Button title="Connect" kind="primary" onPress={() => router.push('/sticks')} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Button title="Try the demo" onPress={() => hub.startDemo()} />
+            </View>
+          </View>
+        ) : (
+          <Button title={setUp ? 'Set up again' : 'Set up your putter'} sub="Pick your hand, clip it on, three quick steps" kind={setUp ? 'plain' : 'primary'} onPress={() => router.push('/putter/setup')} />
+        )}
+      </Card>
+
+      <Pressable accessibilityRole="button" accessibilityLabel="Start putting" onPress={() => start('free')} style={({ pressed }) => [{ backgroundColor: C.green, borderRadius: R + 4, padding: 18, gap: 6, opacity: pressed ? 0.9 : 1 }, shadow]}>
+        <Text style={{ color: '#CFE3D6', fontSize: 13, fontWeight: '800', letterSpacing: 0.5 }}>FREE PUTTING</Text>
+        <Text style={{ color: '#fff', fontSize: 24, fontWeight: '800' }}>Start putting</Text>
+        <Text style={{ color: '#D5E6DA', fontSize: 14, lineHeight: 19 }}>Hit putts at your own pace. Every stroke shows on the stick as you go, with the detail here.</Text>
+        <View style={{ backgroundColor: '#fff', borderRadius: 12, padding: 13, alignItems: 'center', marginTop: 8 }}>
+          <Text style={{ color: C.green, fontWeight: '800', fontSize: 16 }}>{setUp ? 'Go  ▶' : 'Set up first  ▶'}</Text>
+        </View>
+      </Pressable>
+
+      <SectionTitle>DRILLS</SectionTitle>
+      <Drill icon="metronome" title="Tempo trainer" text={`The stick beeps a ${p.tempoGoal} to 1 rhythm. Match it.`} onPress={() => start('tempo')} />
+      <Drill icon="target" title="Square face" text="Ten putts. Keep the face within 1° at impact." onPress={() => start('face')} />
+      <Drill icon="stairs" title="Distance ladder" text="3, 6 and 9 metres. Roll each one the right length." onPress={() => start('ladder')} />
+
+      <SectionTitle>{last.length ? `LAST SESSION · ${last.length} PUTTS` : 'LAST SESSION'}</SectionTitle>
+      {last.length ? (
+        <Pressable accessibilityRole="button" onPress={() => router.push('/putter/session')} style={({ pressed }) => [{ opacity: pressed ? 0.85 : 1 }]}>
+          <Card>
+            <View style={{ flexDirection: 'row' }}>
+              {[
+                [`${st.tempo.toFixed(1)}:1`, 'tempo'],
+                [`±${st.faceSd.toFixed(1)}°`, 'face'],
+                [`${Math.abs(st.path).toFixed(1)}°`, st.path >= 0 ? 'path in-out' : 'path out-in'],
+                [st.distErr != null ? `±${Math.round(st.distErr * 100)}%` : `${st.square}/${st.n}`, st.distErr != null ? 'distance' : 'square'],
+              ].map(([v, l]) => (
+                <View key={l} style={{ flex: 1, alignItems: 'center' }}>
+                  <Text style={{ fontSize: 19, fontWeight: '800', color: C.ink }}>{v}</Text>
+                  <Text style={{ fontSize: 11.5, color: C.muted }}>{l}</Text>
+                </View>
+              ))}
+            </View>
+            <Text style={[s.muted, { textAlign: 'center' }]}>See the session ›</Text>
+          </Card>
+        </Pressable>
+      ) : (
+        <P muted>Your sessions show up here.</P>
+      )}
+      <P muted>No compass in the stick, so face and path are measured from where your putter pointed at address. Roll is an estimate from putter speed and green speed, and gets better each time you tell it how far a putt went.</P>
+    </Screen>
+  );
+}

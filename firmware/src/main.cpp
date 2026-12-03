@@ -15,6 +15,7 @@
 #include <NimBLEDevice.h>
 #include <Preferences.h>
 #include <esp_sleep.h>
+#include "putter.h"
 
 #ifndef FW_VERSION
 #define FW_VERSION "dev"
@@ -27,11 +28,14 @@
 #define CMD_UUID     "6a4e0004-6f1d-4b8e-9f33-6f72e3f2a7c1"  // write: text commands
 #define INFO_UUID    "6a4e0005-6f1d-4b8e-9f33-6f72e3f2a7c1"  // read: "fw=..;side=..;id=.."
 #define BATT_UUID    "6a4e0006-6f1d-4b8e-9f33-6f72e3f2a7c1"  // notify every 5 s: battery monitor, see sendBatt()
+#define PUTT_UUID    "6a4e0007-6f1d-4b8e-9f33-6f72e3f2a7c1"  // notify: Putter Control packets, see putter.cpp
 
 static const int LED_PIN = 10;  // red LED, active low
 
 Preferences prefs;
-NimBLECharacteristic *tiltChr, *eventChr, *infoChr, *battChr;
+NimBLECharacteristic *tiltChr, *eventChr, *infoChr, *battChr, *puttChr;
+// Wire1 (motion sensor + power chip) is shared with the Putter Control sensor task.
+SemaphoreHandle_t i2cLock;
 volatile bool connected = false;
 char side = '?';
 char devId[5] = "0000";
@@ -107,17 +111,24 @@ int pctCache = -1;
 int voltagePct();
 
 void updateBattery() {
+  xSemaphoreTake(i2cLock, portMAX_DELAY);
   float v = M5.Axp.GetBatVoltage();
   battV = battV == 0 ? v : battV + 0.2f * (v - battV);
   float ma = M5.Axp.GetBatCurrent();
   battMa = battMa == 0 ? ma : battMa + 0.2f * (ma - battMa);
   charging = M5.Axp.GetBatChargeCurrent() > 1.0f;  // mA flowing into the battery
+  float vbus = M5.Axp.GetVBusVoltage();
+  float coul = M5.Axp.GetCoulombData();
+  xSemaphoreGive(i2cLock);
 
   // Charge finished: plugged in, no current flowing in, battery at full voltage.
-  bool full = M5.Axp.GetVBusVoltage() > 4.4f && !charging && battV > 4.10f;
+  bool full = vbus > 4.4f && !charging && battV > 4.10f;
   if (full && !fullLatched) {
+    xSemaphoreTake(i2cLock, portMAX_DELAY);
     M5.Axp.ClearCoulombcounter();
     M5.Axp.EnableCoulombcounter();
+    xSemaphoreGive(i2cLock);
+    coul = 0;
     anchored = true;
     prefs.putUChar("anch", 1);
   }
@@ -125,7 +136,7 @@ void updateBattery() {
 
   int p = voltagePct();
   if (anchored) {
-    float c = M5.Axp.GetCoulombData();  // mAh since the last full charge (negative = used)
+    float c = coul;  // mAh since the last full charge (negative = used)
     if (c > 30 || c < -CAP_MAH * 1.3f) {
       anchored = false;  // counter was reset (battery unplugged?) - fall back to voltage
       prefs.putUChar("anch", 0);
@@ -155,7 +166,7 @@ int voltagePct() {
 
 void updateInfo() {
   char buf[48];
-  snprintf(buf, sizeof(buf), "fw=%s;side=%c;id=%s", FW_VERSION, side, devId);
+  snprintf(buf, sizeof(buf), "fw=%s;side=%c;id=%s;pc=1", FW_VERSION, side, devId);
   infoChr->setValue((uint8_t *)buf, strlen(buf));
 }
 
@@ -164,6 +175,7 @@ void beep(int freq, int ms) {
 }
 
 void drawScreen() {
+  if (putter::active()) { putter::draw(); return; }
   auto &lcd = M5.Lcd;
   lcd.fillScreen(BLACK);
   lcd.setTextDatum(TC_DATUM);
@@ -220,6 +232,12 @@ void drawScreen() {
 }
 
 void handleCommand(const String &cmd) {
+  if (cmd.startsWith("pmode:1") || (cmd.startsWith("pcal:") && !putter::active()) || cmd == "pstart") wakeScreen();
+  if (putter::command(cmd)) {
+    screenDirty = true;
+    wakeScreen();
+    return;
+  }
   if (cmd.startsWith("side:") && cmd.length() >= 6) {
     char s = toupper(cmd.charAt(5));
     if (s == 'L' || s == 'R') {
@@ -313,7 +331,10 @@ void sendTilt() {
 void sendBatt() {
   static uint16_t seq = 0;
   uint8_t buf[16];
-  float vals[3] = {battV, battMa, M5.Axp.GetCoulombData()};
+  xSemaphoreTake(i2cLock, portMAX_DELAY);
+  float coul = M5.Axp.GetCoulombData();
+  xSemaphoreGive(i2cLock);
+  float vals[3] = {battV, battMa, coul};
   memcpy(buf, vals, 12);
   buf[12] = (uint8_t)batteryPct();
   buf[13] = (charging ? 2 : 0) | (screenOn ? 4 : 0) | (millis() < fastUntil ? 8 : 0) | (anchored ? 16 : 0);
@@ -340,6 +361,7 @@ void quietPeripherals() {
 }
 
 void goNap() {
+  putter::exit();
   quietPeripherals();
   sleepKind = 1;
   esp_sleep_enable_ext0_wakeup(BTN_A_PIN, 0);  // A pulls the pin low
@@ -348,6 +370,7 @@ void goNap() {
 }
 
 void sleepNow(const char *why) {
+  putter::exit();
   if (connected) {
     // Tell the app this was on purpose, so it says "off" rather than "lost".
     eventChr->setValue((uint8_t *)"S:0", 3);
@@ -385,6 +408,7 @@ void powerOffFully() {
 
 // Runs first on every boot. Returns true for a "quick" nap check (no screen).
 bool checkWake() {
+  i2cLock = xSemaphoreCreateMutex();
   esp_sleep_wakeup_cause_t cause = esp_sleep_get_wakeup_cause();
   if (cause == ESP_SLEEP_WAKEUP_TIMER) {
     if (sleepKind == 2) powerOffFully();  // switched off 2 h ago
@@ -423,6 +447,7 @@ void initBle() {
   cmd->setCallbacks(new CmdCB());
   infoChr = svc->createCharacteristic(INFO_UUID, NIMBLE_PROPERTY::READ);
   battChr = svc->createCharacteristic(BATT_UUID, NIMBLE_PROPERTY::READ | NIMBLE_PROPERTY::NOTIFY);
+  puttChr = svc->createCharacteristic(PUTT_UUID, NIMBLE_PROPERTY::READ | NIMBLE_PROPERTY::NOTIFY);
   updateInfo();
   svc->start();
 
@@ -487,6 +512,7 @@ void setup() {
   digitalWrite(LED_PIN, HIGH);
 
   if (!quick) initBle();
+  putter::begin(i2cLock, puttChr);
   lastConnectedAt = millis();
 
   float ax, ay, az;
@@ -504,7 +530,7 @@ void loop() {
   M5.Beep.update();
 
   // 100 Hz sampling. alpha 0.05 gives ~0.2 s smoothing: steady but responsive.
-  if (now - lastSample >= 10) {
+  if (!putter::active() && now - lastSample >= 10) {
     lastSample = now;
     float ax, ay, az;
     M5.Imu.getAccelData(&ax, &ay, &az);
@@ -546,16 +572,41 @@ void loop() {
     if (held >= 2000) sleepNow("held A");
   }
   if (M5.BtnA.wasReleased() && aDownAt) {
-    if (now - aDownAt < 700) { sendEvent('A'); beep(3200, 40); }
+    if (now - aDownAt < 700) { sendEvent('A'); beep(3200, 40); if (putter::active()) putter::buttonA(); }
     else screenDirty = true;  // let go early: put the normal screen back
     aDownAt = 0;
   }
-  if (M5.BtnB.wasPressed()) { sendEvent('B'); beep(1800, 40); wakeScreen(); }
+  // B: a short press is an event for the app (and flips pages in Putter
+  // Control); holding it 1.2 s switches between the shoe and the putter.
+  static uint32_t bDownAt = 0;
+  static bool bHeld = false;
+  if (M5.BtnB.wasPressed()) { bDownAt = now; bHeld = false; wakeScreen(); }
+  if (M5.BtnB.isPressed() && bDownAt && !bHeld && now - bDownAt >= 1200) {
+    bHeld = true;
+    if (putter::active()) putter::exit(); else putter::enter();
+    beep(putter::active() ? 2600 : 1400, 120);
+    screenDirty = true;
+  }
+  if (M5.BtnB.wasReleased() && bDownAt) {
+    if (!bHeld) {
+      sendEvent('B');
+      beep(1800, 40);
+      if (putter::active()) putter::buttonB();
+    }
+    bDownAt = 0;
+  }
   if (wakeRequested) { wakeRequested = false; wakeScreen(); }
+  if (putter::active()) screenOnUntil = now + SCREEN_MS;  // the putter screen stays on while you use it
   if (screenOn && !charging && (int32_t)(now - screenOnUntil) > 0) sleepScreen();
 
   if (connected) everConnected = true;
   if (connected || charging) lastConnectedAt = now;
+  // Putter Control works without the phone too: stay awake while it's being
+  // used, nap after 5 min of the putter lying still.
+  if (putter::active() && !connected) {
+    if (now - putter::lastActivity() < 5UL * 60 * 1000) lastConnectedAt = now;
+    else { lastConnectedAt = 0; everConnected = true; }
+  }
   uint32_t idleLimit = everConnected ? NO_APP_NAP_MS : FIRST_CONNECT_MS;
   if (now - lastConnectedAt > idleLimit) goNap();
   if (napRequested) {
@@ -576,6 +627,11 @@ void loop() {
     if (wasCharging != charging) screenDirty = true;
   }
 
+  if (putter::active()) {
+    putter::tick(now, connected);
+    if (putter::needsDraw()) screenDirty = true;
+    lastScreen = now;  // no timed refresh: it would flash mid-stroke
+  }
   // Refresh the battery figure now and then, redraw when something changed.
   if (screenOn && (screenDirty || now - lastScreen > 30000)) {
     screenDirty = false;

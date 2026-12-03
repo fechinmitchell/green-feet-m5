@@ -6,6 +6,9 @@ on:
   push:
     branches: [main]
     paths: ['firmware/**', '.github/workflows/firmware.yml']
+  # pull requests: compile only, so a broken build shows up before merging
+  pull_request:
+    paths: ['firmware/**', '.github/workflows/firmware.yml']
   workflow_dispatch:
 
 permissions:
@@ -29,6 +32,7 @@ jobs:
         working-directory: firmware
         run: pio run
       - name: Merge into one file and write the manifest
+        if: github.event_name != 'pull_request'
         run: |
           set -e
           VERSION=$(grep -oP 'FW_VERSION=\\"\K[^\\"]+' firmware/platformio.ini)
@@ -51,6 +55,7 @@ jobs:
           }
           JSON
       - name: Commit the built firmware
+        if: github.event_name != 'pull_request'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

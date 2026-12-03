@@ -2,7 +2,7 @@
 export * from '../../frontend/src/lib/slope.js';
 export * from '../../frontend/src/lib/roll.js';
 export { randomMount, sensorUp, noisy } from '../../frontend/src/lib/sim.js';
-export { SERVICE, TILT, EVENT, CMD, INFO, BATT, NAME_PREFIX, parseTilt, parseInfo, parseBatt, dispCommand } from '../../frontend/src/ble/protocol.js';
+export { SERVICE, TILT, EVENT, CMD, INFO, BATT, PUTT, NAME_PREFIX, parseTilt, parseInfo, parseBatt, parsePutt, dispCommand } from '../../frontend/src/ble/protocol.js';
 
 export type Vec3 = [number, number, number];
 export type Calibration = { u: Vec3; f: Vec3; r: Vec3; spotSlopePct: number; at: number };
