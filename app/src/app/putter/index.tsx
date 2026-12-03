@@ -2,6 +2,7 @@
 import { router } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 import { hub } from '../../ble/hub';
+import { isSetUp } from '../../putter/hooks';
 import { lastSession, stats, usePutter } from '../../putter/model';
 import { useHub } from '../../state/hooks';
 import { Icon, type IconName } from '../../ui/Icon';
@@ -28,13 +29,13 @@ export default function PutterHome() {
   const h = useHub();
   const p = usePutter();
   const stick = h.putterStick();
-  const oldFirmware = !stick && h.connected.length > 0;
-  const setUp = !!p.setupAt && !!p.hand;
+  const oldFirmware = !!stick && !stick.putter;
+  const setUp = isSetUp(stick, p);
   const last = lastSession(p);
   const st = stats(last);
 
   const go = (mode: string) => router.push({ pathname: '/putter/play', params: { mode } });
-  const start = (mode: string) => (setUp ? go(mode) : router.push('/putter/setup'));
+  const start = (mode: string) => (!stick ? router.push('/putter/connect') : setUp ? go(mode) : router.push('/putter/setup'));
 
   return (
     <Screen>
@@ -44,27 +45,34 @@ export default function PutterHome() {
             <Icon name={stick ? 'bluetooth-connect' : 'bluetooth'} size={24} color={stick ? C.green : C.muted} />
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={{ fontSize: 16, fontWeight: '800', color: C.ink }}>{stick ? `Stick on your putter${stick.kind === 'demo' ? ' (demo)' : ''}` : 'No stick connected'}</Text>
+            <Text style={{ fontSize: 16, fontWeight: '800', color: C.ink }}>{stick ? (stick.kind === 'demo' ? 'Demo putter stick' : `Stick ${stick.id} on your putter`) : 'No putter stick connected'}</Text>
             <Text style={s.muted}>
-              {stick
-                ? `${stick.battery != null ? `${stick.battery}% · ` : ''}${p.hand ? (p.hand === 'L' ? 'left-handed' : 'right-handed') : 'not set up yet'}`
-                : oldFirmware
-                  ? 'Your stick needs the latest firmware (Settings > Update stick firmware).'
-                  : 'Connect one stick, or try the demo putter.'}
+              {oldFirmware
+                ? 'This stick needs the latest firmware (Settings > Update stick firmware).'
+                : stick
+                  ? `${stick.battery != null ? `${stick.battery}% · ` : ''}${setUp ? (p.hand === 'L' ? 'set up, left-handed' : 'set up, right-handed') : 'not set up on a putter yet'}`
+                  : 'Connect one stick. Either of your two will do.'}
             </Text>
           </View>
         </View>
         {!stick ? (
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <View style={{ flex: 1 }}>
-              <Button title="Connect" kind="primary" onPress={() => router.push('/sticks')} />
+              <Button title="Connect a stick" kind="primary" onPress={() => router.push('/putter/connect')} />
             </View>
             <View style={{ flex: 1 }}>
-              <Button title="Try the demo" onPress={() => hub.startDemo()} />
+              <Button title="Try the demo" onPress={() => hub.startPutterDemo()} />
             </View>
           </View>
         ) : (
-          <Button title={setUp ? 'Set up again' : 'Set up your putter'} sub="Pick your hand, clip it on, three quick steps" kind={setUp ? 'plain' : 'primary'} onPress={() => router.push('/putter/setup')} />
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <View style={{ flex: 1 }}>
+              <Button title={setUp ? 'Set up again' : 'Set up on your putter'} kind={setUp ? 'plain' : 'primary'} onPress={() => router.push('/putter/setup')} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Button title="Change stick" kind="plain" onPress={() => router.push('/putter/connect')} />
+            </View>
+          </View>
         )}
       </Card>
 
@@ -73,7 +81,7 @@ export default function PutterHome() {
         <Text style={{ color: '#fff', fontSize: 24, fontWeight: '800' }}>Start putting</Text>
         <Text style={{ color: '#D5E6DA', fontSize: 14, lineHeight: 19 }}>Hit putts at your own pace. Every stroke shows on the stick as you go, with the detail here.</Text>
         <View style={{ backgroundColor: '#fff', borderRadius: 12, padding: 13, alignItems: 'center', marginTop: 8 }}>
-          <Text style={{ color: C.green, fontWeight: '800', fontSize: 16 }}>{setUp ? 'Go  ▶' : 'Set up first  ▶'}</Text>
+          <Text style={{ color: C.green, fontWeight: '800', fontSize: 16 }}>{!stick ? 'Connect a stick  ▶' : setUp ? 'Go  ▶' : 'Set up first  ▶'}</Text>
         </View>
       </Pressable>
 

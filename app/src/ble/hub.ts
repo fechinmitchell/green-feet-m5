@@ -42,6 +42,9 @@ export interface Stick extends Emitter {
   latest: Reading | null;
   /** Firmware with Putter Control (1.7.0+). */
   putter: boolean;
+  /** Putter Control set up on this stick (it keeps its own; firmware 1.8.0+ reports it). */
+  putterSetUp?: boolean;
+  putterHand?: 'L' | 'R' | null;
   send(text: string): Promise<void>;
   setSide(side: Side): Promise<void> | void;
   nap(): void;
@@ -59,6 +62,8 @@ class RealStick extends Emitter implements Stick {
   napping = false;
   latest: Reading | null = null;
   putter = false;
+  putterSetUp?: boolean;
+  putterHand?: 'L' | 'R' | null;
   hub: Hub | null = null;
   private link: Link | null = null;
   private offs: (() => void)[] = [];
@@ -74,8 +79,10 @@ class RealStick extends Emitter implements Stick {
   async connect() {
     const link = await openLink(this.found);
     this.link = link;
-    const parsed = parseInfo(await link.readText(INFO)) as { fw?: string; side?: string; id?: string; pc?: string };
+    const parsed = parseInfo(await link.readText(INFO)) as { fw?: string; side?: string; id?: string; pc?: string; pk?: string; ph?: string };
     this.putter = parsed.pc === '1';
+    if (parsed.pk != null) this.putterSetUp = parsed.pk === '1';
+    if (parsed.ph === 'L' || parsed.ph === 'R') this.putterHand = parsed.ph;
     this.fw = parsed.fw || '';
     this.side = parsed.side === 'L' || parsed.side === 'R' ? parsed.side : '?';
     if (parsed.id) this.id = parsed.id;
@@ -174,15 +181,17 @@ class DemoStick extends Emitter implements Stick {
   connected = true;
   latest: Reading | null = null;
   putter = true;
+  putterSetUp = false;
+  putterHand: 'L' | 'R' | null = null;
   private sim: PutterSim | null = null;
   private mount = randomMount(Math.random, 9);
   private pose = { cross: 0, along: 0 };
   private motion = 0.2;
   private timer: ReturnType<typeof setInterval>;
 
-  constructor(public side: Side) {
+  constructor(public side: Side, id?: string) {
     super();
-    this.id = side === 'L' ? 'D001' : 'D002';
+    this.id = id ?? (side === 'L' ? 'D001' : 'D002');
     this.battery = side === 'L' ? 86 : 74;
     this.timer = setInterval(() => this.tick(), 50);
   }
@@ -224,6 +233,8 @@ export class Hub extends Emitter {
   sticks: Stick[] = [];
   version = 0;
   wanted = 0;
+  /** The one stick Putter Control uses (either of the pair will do). */
+  putterId: string | null = null;
   private lastDisp: string | null = null;
   private napTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -275,7 +286,14 @@ export class Hub extends Emitter {
       if (!this.wanted) this.scheduleNap(60000);
     });
     stick.on('button', (b: string) => this.emit('button', b, stick));
-    stick.on('putt', (p: PuttPkt) => this.emit('putt', p, stick));
+    stick.on('putt', (p: PuttPkt) => {
+      // the stick keeps its own putter set-up: note when it finishes
+      if (p.type === 'cal' && p.stage === 4 && !stick.putterSetUp) {
+        stick.putterSetUp = true;
+        this.changed();
+      }
+      this.emit('putt', p, stick);
+    });
     this.sticks.push(stick);
     this.changed();
   }
@@ -307,6 +325,7 @@ export class Hub extends Emitter {
   }
 
   clear() {
+    this.putterId = null;
     this.sticks.forEach((s) => s.disconnect());
     this.sticks = [];
     this.changed();
@@ -321,9 +340,41 @@ export class Hub extends Emitter {
     d?.pressA();
   }
 
-  /** The stick used for Putter Control: a connected one with the putter firmware. */
+  /**
+   * The stick used for Putter Control: the one picked on the putter's connect
+   * screen. Without a pick, a lone connected stick will do.
+   */
   putterStick(): Stick | undefined {
-    return this.connected.find((s) => s.putter) || this.connected.find((s) => s.kind === 'demo');
+    if (this.putterId) return this.connected.find((s) => s.id === this.putterId);
+    const live = this.connected;
+    return live.length === 1 ? live[0] : undefined;
+  }
+
+  /** Use this stick on the putter: it beeps (and flashes) so you know which one it is. */
+  choosePutter(stick: Stick) {
+    this.putterId = stick.id;
+    if (stick.putter) {
+      stick.send('pmode:1');
+      stick.send('pfind');
+    } else stick.send('beep:2600,200');
+    this.changed();
+  }
+
+  /** Connect one stick for Putter Control (the shoe sticks' set-up isn't needed). */
+  async pairPutter(found: Found) {
+    if (this.demo) this.clear();
+    const stick = await this.pair(found);
+    this.choosePutter(stick);
+    return stick;
+  }
+
+  /** A single pretend stick on a pretend putter. */
+  startPutterDemo() {
+    this.clear();
+    const d = new DemoStick('L', 'DEMO');
+    this.track(d);
+    this.putterId = d.id;
+    this.changed();
   }
   putterSend(cmd: string) {
     return this.putterStick()?.send(cmd);

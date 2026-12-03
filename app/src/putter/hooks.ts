@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { hub } from '../ble/hub';
 import { useHub, useSticksLive } from '../state/hooks';
-import { putterStore, rollCoef, rollFor, type CalPkt, type Drill, type LivePkt, type PuttPkt, type ResultPkt, type Stroke } from './model';
+import type { Stick } from '../ble/hub';
+import { putterStore, rollCoef, rollFor, type PutterState, type CalPkt, type Drill, type LivePkt, type PuttPkt, type ResultPkt, type Stroke } from './model';
 
 /** Call fn for every Putter Control packet from the stick. */
 export function usePuttPackets(fn: (p: PuttPkt) => void) {
@@ -15,6 +16,12 @@ export function usePutterStick(active = true) {
   const h = useHub();
   useSticksLive(active);
   return h.putterStick();
+}
+
+/** Is Putter Control set up on this stick? (Each stick keeps its own set-up.) */
+export function isSetUp(stick: Stick | undefined, p: PutterState) {
+  if (!stick || !p.hand) return false;
+  return stick.putterSetUp ?? !!p.setupAt;
 }
 
 /** Tell the stick its hand, pivot length and roll estimate (cheap; safe to repeat). */

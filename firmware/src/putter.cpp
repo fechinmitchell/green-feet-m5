@@ -21,6 +21,8 @@
 #include <Preferences.h>
 #include <Wire.h>
 
+void updateInfo();  // main.cpp: refresh the INFO characteristic
+
 namespace putter {
 
 // ---------------- small 3D maths ----------------
@@ -102,6 +104,7 @@ static float calQuality = 0, calLie = 0, calAim = 0;
 
 static volatile uint32_t lastMoveMs = 0;
 static bool dirty = true;
+static bool infoDirty = false;  // INFO characteristic needs refreshing
 static uint8_t page = 0;  // 0 = four numbers, 1..4 = one big number, 5 = session
 static uint16_t puttCount = 0;
 // Until you press A, the screen shows an arrow to point at the hole and
@@ -237,6 +240,7 @@ static void squareStep(bool still) {
   prefs.putBool("ok", true);
   calStage = CAL_NONE;
   calEvent = 4;
+  infoDirty = true;
   setAddress();
 }
 
@@ -385,9 +389,12 @@ void begin(SemaphoreHandle_t lock, NimBLECharacteristic *c) {
   cal.rp = prefs.getFloat("rp", 1.15f);
   cal.rollC = prefs.getFloat("roll", 2.3f);
   cal.flip = prefs.getBool("flip", false);
+  infoDirty = true;  // INFO was written before the set-up was loaded
 }
 
 bool active() { return running; }
+
+void infoTag(char *buf, size_t n) { snprintf(buf, n, "pk=%d;ph=%c;pm=%d", cal.ok ? 1 : 0, cal.hand, running ? 1 : 0); }
 
 static void setRotation() { M5.Lcd.setRotation((cal.hand == 'R') != cal.flip ? 3 : 1); }
 
@@ -410,6 +417,7 @@ void enter() {
   running = true;
   setRotation();
   dirty = true;
+  infoDirty = true;
 }
 
 void exit() {
@@ -422,6 +430,7 @@ void exit() {
   xSemaphoreGive(i2cLock);
   setCpuFrequencyMhz(80);
   M5.Lcd.setRotation(0);
+  infoDirty = true;
 }
 
 static void sendCal(uint8_t stage) {
@@ -470,7 +479,7 @@ bool command(const String &cmd) {
   if (cmd == "pcal:cancel") { calStage = CAL_NONE; dirty = true; return true; }
   if (cmd.startsWith("phand:")) {
     char h = toupper(cmd.charAt(6));
-    if (h == 'R' || h == 'L') { cal.hand = h; prefs.putUChar("hand", h); if (running) setRotation(); dirty = true; }
+    if (h == 'R' || h == 'L') { cal.hand = h; prefs.putUChar("hand", h); if (running) setRotation(); dirty = true; infoDirty = true; }
     return true;
   }
   if (cmd.startsWith("pflip:")) { cal.flip = cmd.charAt(6) == '1'; prefs.putBool("flip", cal.flip); if (running) setRotation(); dirty = true; return true; }
@@ -488,6 +497,18 @@ bool command(const String &cmd) {
   if (cmd == "pstart") { if (!running) enter(); armed = true; dirty = true; return true; }
   if (cmd == "psession:0") { ses = Session(); puttCount = 0; res.valid = false; dirty = true; return true; }
   if (cmd.startsWith("metro:")) { metro(cmd.substring(6)); return true; }
+  // moving the stick to another putter: forget this one's set-up
+  if (cmd == "pforget") {
+    cal.ok = false; prefs.putBool("ok", false); armed = false;
+    calStage = CAL_NONE; dirty = true; infoDirty = true;
+    return true;
+  }
+  // "which stick is this?": two chirps and a white flash
+  if (cmd == "pfind") {
+    M5.Beep.tone(2600, 90); delay(130); M5.Beep.tone(3200, 90);
+    if (running) { M5.Lcd.fillScreen(WHITE); delay(120); dirty = true; }
+    return true;
+  }
   return false;
 }
 
@@ -739,6 +760,7 @@ void buttonB() {
     cal.hand = cal.hand == 'L' ? 'R' : 'L';
     prefs.putUChar("hand", cal.hand);
     setRotation();
+    infoDirty = true;
   } else page = (page + 1) % 6;
   dirty = true;
 }
@@ -796,6 +818,7 @@ static void sendTrace() {
 
 void tick(uint32_t now, bool connected) {
   static uint32_t lastLive = 0, lastCal = 0;
+  if (infoDirty) { infoDirty = false; updateInfo(); }
   if (!running) return;
 
   // metronome

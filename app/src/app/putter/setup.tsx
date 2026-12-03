@@ -18,7 +18,7 @@ export default function PutterSetup() {
   const stick = usePutterStick();
   const { width } = useLayout();
   const [step, setStep] = useState(0);
-  const [hand, setHand] = useState<Hand | null>(p.hand);
+  const [hand, setHand] = useState<Hand | null>(p.hand ?? stick?.putterHand ?? null);
   const [pct, setPct] = useState(0);
   const [msg, setMsg] = useState('');
   const [square, setSquare] = useState<{ lie: number; aim: number } | null>(null);
@@ -78,9 +78,9 @@ export default function PutterSetup() {
     return (
       <Screen>
         <Card>
-          <P>Connect a stick first, or try the demo putter.</P>
-          <Button title="Connect a stick" kind="primary" onPress={() => router.push('/sticks')} />
-          <Button title="Try the demo" onPress={() => hub.startDemo()} />
+          <P>Connect the stick for your putter first (either of your two), or try the demo putter.</P>
+          <Button title="Connect a stick" kind="primary" onPress={() => router.replace('/putter/connect')} />
+          <Button title="Try the demo" onPress={() => hub.startPutterDemo()} />
         </Card>
       </Screen>
     );

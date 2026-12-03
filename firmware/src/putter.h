@@ -30,4 +30,7 @@ uint32_t lastActivity(); // millis() of the last movement, to decide when to nap
 void buttonA();
 void buttonB();
 
+// For the INFO characteristic: "pk=1;ph=L;pm=0" (set up on this stick, hand, putter mode on).
+void infoTag(char *buf, size_t n);
+
 }  // namespace putter
