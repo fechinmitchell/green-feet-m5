@@ -71,6 +71,10 @@ export default function Home() {
       <SectionTitle>GET BETTER</SectionTitle>
       <Grid cols={2}>{learnCards}</Grid>
     </View>,
+    <View key="roll" style={{ gap: 10 }}>
+      <SectionTitle>ROLL IT BETTER</SectionTitle>
+      <NavCard key="putter" icon="golf" title="Putter Control" text="Clip a stick on your putter: tempo, face, path and roll on every stroke." badge="NEW" onPress={() => router.push('/putter')} />
+    </View>,
   ];
 
   const stickCard = (

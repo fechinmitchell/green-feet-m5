@@ -3,9 +3,11 @@
 // "hold still and measure" capture. The Bluetooth itself is in transport.ts
 // (phones, react-native-ble-plx) and transport.web.ts (browsers, Web Bluetooth).
 
-import { TILT, EVENT, CMD, INFO, NAME_PREFIX, parseTilt, parseInfo, dispCommand, randomMount, sensorUp, noisy, vec, type Vec3, type Side } from '../core';
+import { TILT, EVENT, CMD, INFO, PUTT, NAME_PREFIX, parseTilt, parseInfo, parsePutt, dispCommand, randomMount, sensorUp, noisy, vec, type Vec3, type Side } from '../core';
 import { bleSupport, findSticks, openLink, pickerStyle } from './transport';
 import type { Found, Link } from './types';
+import { PutterSim } from '../putter/sim';
+import type { PuttPkt } from '../putter/model';
 
 export type { Found };
 export { bleSupport, pickerStyle };
@@ -38,6 +40,8 @@ export interface Stick extends Emitter {
   connected: boolean;
   napping?: boolean;
   latest: Reading | null;
+  /** Firmware with Putter Control (1.7.0+). */
+  putter: boolean;
   send(text: string): Promise<void>;
   setSide(side: Side): Promise<void> | void;
   nap(): void;
@@ -54,6 +58,7 @@ class RealStick extends Emitter implements Stick {
   connected = false;
   napping = false;
   latest: Reading | null = null;
+  putter = false;
   hub: Hub | null = null;
   private link: Link | null = null;
   private offs: (() => void)[] = [];
@@ -69,7 +74,8 @@ class RealStick extends Emitter implements Stick {
   async connect() {
     const link = await openLink(this.found);
     this.link = link;
-    const parsed = parseInfo(await link.readText(INFO)) as { fw?: string; side?: string; id?: string };
+    const parsed = parseInfo(await link.readText(INFO)) as { fw?: string; side?: string; id?: string; pc?: string };
+    this.putter = parsed.pc === '1';
     this.fw = parsed.fw || '';
     this.side = parsed.side === 'L' || parsed.side === 'R' ? parsed.side : '?';
     if (parsed.id) this.id = parsed.id;
@@ -93,6 +99,13 @@ class RealStick extends Emitter implements Stick {
       }),
       link.onDisconnect(() => this.onDrop()),
     ];
+    if (this.putter)
+      this.offs.push(
+        link.monitor(PUTT, (v) => {
+          const p = parsePutt(v) as PuttPkt | null;
+          if (p) this.emit('putt', p);
+        })
+      );
     this.connected = true;
     this.napping = false;
     this.emit('connected');
@@ -160,6 +173,8 @@ class DemoStick extends Emitter implements Stick {
   charging = false;
   connected = true;
   latest: Reading | null = null;
+  putter = true;
+  private sim: PutterSim | null = null;
   private mount = randomMount(Math.random, 9);
   private pose = { cross: 0, along: 0 };
   private motion = 0.2;
@@ -181,7 +196,11 @@ class DemoStick extends Emitter implements Stick {
     this.latest = { up, motion: this.motion, at: Date.now() };
     this.emit('tilt', this.latest);
   }
-  send() {
+  send(text: string) {
+    if (/^(p|metro:)/.test(text)) {
+      this.sim ||= new PutterSim((p) => this.emit('putt', p));
+      this.sim.command(text);
+    }
     return Promise.resolve();
   }
   setSide(side: Side) {
@@ -189,11 +208,13 @@ class DemoStick extends Emitter implements Stick {
     this.emit('change');
   }
   pressA() {
+    this.sim?.command('pstart');
     this.emit('button', 'A');
   }
   nap() {}
   disconnect() {
     clearInterval(this.timer);
+    this.sim?.stop();
     this.connected = false;
     this.emit('change');
   }
@@ -254,6 +275,7 @@ export class Hub extends Emitter {
       if (!this.wanted) this.scheduleNap(60000);
     });
     stick.on('button', (b: string) => this.emit('button', b, stick));
+    stick.on('putt', (p: PuttPkt) => this.emit('putt', p, stick));
     this.sticks.push(stick);
     this.changed();
   }
@@ -297,6 +319,14 @@ export class Hub extends Emitter {
   demoPress() {
     const d = this.sticks.find((s) => s instanceof DemoStick) as DemoStick | undefined;
     d?.pressA();
+  }
+
+  /** The stick used for Putter Control: a connected one with the putter firmware. */
+  putterStick(): Stick | undefined {
+    return this.connected.find((s) => s.putter) || this.connected.find((s) => s.kind === 'demo');
+  }
+  putterSend(cmd: string) {
+    return this.putterStick()?.send(cmd);
   }
 
   display(title: string, value: string, sub: string) {
