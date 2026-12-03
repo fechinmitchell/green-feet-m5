@@ -92,8 +92,8 @@ export default function PutterPlay() {
           <Text style={{ color: '#fff', fontSize: 18, fontWeight: '800' }}>No stick on the putter</Text>
           <Text style={{ color: LIVE.text }}>Connect your stick, or try the demo putter to see how it works.</Text>
           <View style={{ flexDirection: 'row', gap: 10 }}>
-            <Chip label="Connect" on onPress={() => router.push('/sticks')} />
-            <Chip label="Try the demo" onPress={() => hub.startDemo()} />
+            <Chip label="Connect" on onPress={() => router.push('/putter/connect')} />
+            <Chip label="Try the demo" onPress={() => hub.startPutterDemo()} />
           </View>
         </View>
       </Screen>

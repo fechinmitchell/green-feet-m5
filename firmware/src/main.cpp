@@ -165,8 +165,9 @@ int voltagePct() {
 }
 
 void updateInfo() {
-  char buf[48];
-  snprintf(buf, sizeof(buf), "fw=%s;side=%c;id=%s;pc=1", FW_VERSION, side, devId);
+  char tag[24], buf[80];
+  putter::infoTag(tag, sizeof(tag));
+  snprintf(buf, sizeof(buf), "fw=%s;side=%c;id=%s;pc=1;%s", FW_VERSION, side, devId, tag);
   infoChr->setValue((uint8_t *)buf, strlen(buf));
 }
 

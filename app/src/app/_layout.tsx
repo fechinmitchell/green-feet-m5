@@ -44,6 +44,7 @@ export default function RootLayout() {
           <Stack.Screen name="lesson/[id]" options={{ title: 'Lesson' }} />
           <Stack.Screen name="drill/[id]" options={{ title: 'Drill' }} />
           <Stack.Screen name="putter/index" options={{ title: 'Putter Control' }} />
+          <Stack.Screen name="putter/connect" options={{ title: 'Connect your putter stick' }} />
           <Stack.Screen name="putter/setup" options={{ title: 'Set up your putter' }} />
           <Stack.Screen name="putter/play" options={{ title: 'Putter Control', headerStyle: { backgroundColor: '#0E1F15' } }} />
           <Stack.Screen name="putter/session" options={{ title: 'Session' }} />
