@@ -1,5 +1,5 @@
-# Builds the M5Stick firmware and puts it where the admin "Update sticks"
-# page can install it: frontend/public/firmware/
+# Builds the M5Stick firmware and puts it where the app's "Update stick firmware"
+# screen (app/src/app/stick-firmware.tsx) can install it: frontend/public/firmware/
 name: Build stick firmware
 
 on:

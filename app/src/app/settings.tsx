@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Linking, Platform, Switch, Text, View } from 'react-native';
+import { Switch, Text, View } from 'react-native';
 import { store, useStore } from '../state/store';
 import { AccountCard } from '../ui/AccountCard';
 import { account, useAccount } from '../account/account';
@@ -65,9 +65,7 @@ export default function Settings() {
       </Card>
       <Button title="Connect sticks" sub="Pair, set left and right, demo mode" onPress={() => router.push('/sticks')} />
       <Button title="Calibrate" onPress={() => router.push('/calibrate')} />
-      {Platform.OS === 'web' && (
-        <Button kind="ghost" title="Update stick firmware" sub="Opens the installer (Chrome on a computer, stick plugged in by USB)" onPress={() => Linking.openURL('/classic/admin')} />
-      )}
+      <Button title="Update stick firmware" sub="For shoe and putter sticks. Plug the stick into a computer by USB." onPress={() => router.push('/stick-firmware')} />
       <Card tone="warn">
         <Text style={s.p}>
           <B>Practice only.</B> Green Feet is a teaching and learning aid. Using it, or any device that measures slope, in a match or competition is against the Rules of Golf.
