@@ -1,37 +1,49 @@
-// Putter Control: the last session in detail.
-import { router } from 'expo-router';
+// Putter Control: one session in detail (the last one, or any from the list on the home screen).
+import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { hub } from '../../ble/hub';
 import { FaceDots, Stat } from '../../putter/Art';
-import { faceWord, gradeFace, gradeTempo, lastSession, pathWord, putterStore, sessionInsight, stats, usePutter } from '../../putter/model';
+import { allSessions, faceWord, gradeFace, gradeTempo, lastSession, pathWord, putterStore, sessionInsight, stats, usePutter } from '../../putter/model';
 import { useStore } from '../../state/store';
-import { fmtDist, fmtSmall } from '../../state/units';
+import { fmtDist, fmtPaces, fmtSmall } from '../../state/units';
 import { Button, Card, P, Screen, s } from '../../ui/kit';
 import { useLayout } from '../../ui/layout';
 import { SectionTitle } from '../../ui/Tiles';
 import { C } from '../../ui/theme';
 
+/** Back to the Putter Control home, wherever this screen was opened from. */
+function toPutterHome() {
+  if (router.canDismiss()) router.dismissTo('/putter');
+  else router.replace('/putter');
+}
+
 export default function PutterSession() {
+  const { id } = useLocalSearchParams<{ id?: string }>();
   const p = usePutter();
+  const [confirm, setConfirm] = useState(false);
   const unit = useStore().settings.distUnit;
   const { width } = useLayout();
   const w = Math.min(width - 32, 640);
-  const list = lastSession(p);
+  const picked = id ? allSessions(p).find((x) => x.id === Number(id)) : undefined;
+  const list = id ? (picked?.strokes ?? []) : lastSession(p);
+  const isLatest = !id || allSessions(p)[0]?.id === Number(id);
   const st = stats(list);
   const ins = sessionInsight(list, p.tempoGoal);
 
   if (!list.length)
     return (
       <Screen>
-        <P muted>No putts yet. Your sessions show up here.</P>
+        <P muted>{id ? 'This session has been deleted.' : 'No putts yet. Your sessions show up here.'}</P>
         <Button title="Start putting" kind="primary" onPress={() => router.replace({ pathname: '/putter/play', params: { mode: 'free' } })} />
+        <Button title="Back to Putter Control" onPress={toPutterHome} />
       </Screen>
     );
 
   // stroke length for each distance it rolled (0.5 m buckets), so the player learns their backswing scale
   const buckets = new Map<number, number[]>();
   list.forEach((x) => {
-    const d = Math.round((x.actualM ?? x.rollM) * 2) / 2;
+    const d = Math.round((x.actualM ?? x.rollM) * 2) / 2; // half-pace buckets
     if (d > 0) buckets.set(d, [...(buckets.get(d) ?? []), x.backM]);
   });
   const scale = [...buckets.entries()].sort((a, b) => a[0] - b[0]).map(([d, b]) => ({ d, back: (b.reduce((x, y) => x + y, 0) / b.length) * 100, n: b.length }));
@@ -41,7 +53,7 @@ export default function PutterSession() {
   return (
     <Screen>
       <Text style={s.muted}>
-        {when.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short' })} · {list.length} putts{list.some((x) => x.demo) ? ' · demo' : ''}
+        {when.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short' })}, {when.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })} · {list.length} putts{list.some((x) => x.demo) ? ' · demo' : ''}
       </Text>
       <Card tone="good">
         <Text style={{ fontSize: 19, fontWeight: '800', color: C.ink }}>{ins.title}</Text>
@@ -68,14 +80,14 @@ export default function PutterSession() {
           <Card>
             {scale.map((x) => (
               <View key={x.d} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                <Text style={{ width: 54, fontWeight: '800', color: C.ink }}>{fmtDist(x.d, unit)}</Text>
+                <Text style={{ width: 74, fontWeight: '800', color: C.ink }}>{fmtPaces(x.d)}</Text>
                 <View style={{ flex: 1, height: 12, backgroundColor: C.bg, borderRadius: 6 }}>
                   <View style={{ width: `${(x.back / maxBack) * 100}%`, height: 12, borderRadius: 6, backgroundColor: C.green2 }} />
                 </View>
                 <Text style={{ width: 56, textAlign: 'right', color: C.muted }}>{fmtSmall(x.back, unit)}</Text>
               </View>
             ))}
-            <Text style={s.muted}>Average backswing for putts that rolled each distance. A steady ladder means a repeatable pace stroke.</Text>
+            <Text style={s.muted}>Average backswing for putts that rolled each distance (1 pace = 1 m). A steady ladder means a repeatable pace stroke.</Text>
           </Card>
         </>
       )}
@@ -90,19 +102,45 @@ export default function PutterSession() {
               {Math.abs(x.face).toFixed(1)}° {faceWord(x.face)}
             </Text>
             <Text style={{ width: 48, color: C.ink }}>{x.path >= 0 ? '+' : '−'}{Math.abs(x.path).toFixed(1)}°</Text>
-            <Text style={{ width: 58, textAlign: 'right', color: C.ink }}>{fmtDist(x.actualM ?? x.rollM, unit)}</Text>
+            <Text style={{ width: 70, textAlign: 'right', color: C.ink }}>{fmtPaces(x.actualM ?? x.rollM)}</Text>
           </View>
         ))}
       </Card>
 
-      <Button
-        title="Start a new session"
-        onPress={() => {
-          putterStore.set({ sessionStart: Date.now() });
-          hub.putterSend('psession:0');
-          router.replace({ pathname: '/putter/play', params: { mode: 'free' } });
-        }}
-      />
+      <Button title="Done · back to Putter Control" kind="primary" onPress={toPutterHome} />
+      {isLatest ? (
+        <Button
+          title="Start a new session"
+          onPress={() => {
+            putterStore.newSession();
+            hub.putterSend('psession:0');
+            router.replace({ pathname: '/putter/play', params: { mode: 'free' } });
+          }}
+        />
+      ) : null}
+      {confirm ? (
+        <Card tone="bad">
+          <Text style={{ fontSize: 16, fontWeight: '800', color: C.ink }}>Delete these {list.length} putts?</Text>
+          <P>They come out of your history and your averages. This can’t be undone.</P>
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <View style={{ flex: 1 }}>
+              <Button title="Keep it" onPress={() => setConfirm(false)} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Button
+                title="Delete"
+                kind="danger"
+                onPress={() => {
+                  putterStore.deleteSession(id ? Number(id) : list[0].at);
+                  toPutterHome();
+                }}
+              />
+            </View>
+          </View>
+        </Card>
+      ) : (
+        <Button title="Delete this session" sub="For test putts you don’t want to keep" kind="ghost" onPress={() => setConfirm(true)} />
+      )}
       <P muted>Face and path are measured from where your putter pointed at address. Roll is an estimate unless you told it how far the putt went.</P>
     </Screen>
   );

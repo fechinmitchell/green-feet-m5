@@ -85,15 +85,15 @@ export function Card({ children, tone, style }: { children: ReactNode; tone?: 'g
   );
 }
 
-export function Button({ title, sub, onPress, kind = 'plain', disabled }: { title: string; sub?: string; onPress: () => void; kind?: 'primary' | 'plain' | 'ghost'; disabled?: boolean }) {
+export function Button({ title, sub, onPress, kind = 'plain', disabled }: { title: string; sub?: string; onPress: () => void; kind?: 'primary' | 'plain' | 'ghost' | 'danger'; disabled?: boolean }) {
   return (
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
       disabled={disabled}
-      style={({ pressed }) => [s.btn, kind === 'primary' && s.btnPrimary, kind === 'ghost' && s.btnGhost, (pressed || disabled) && { opacity: disabled ? 0.4 : 0.75 }]}
+      style={({ pressed }) => [s.btn, kind === 'primary' && s.btnPrimary, kind === 'ghost' && s.btnGhost, kind === 'danger' && s.btnDanger, (pressed || disabled) && { opacity: disabled ? 0.4 : 0.75 }]}
     >
-      <Text style={[s.btnText, kind === 'primary' && { color: '#fff' }]}>{title}</Text>
+      <Text style={[s.btnText, (kind === 'primary' || kind === 'danger') && { color: '#fff' }]}>{title}</Text>
       {sub ? <Text style={[s.btnSub, kind === 'primary' && { color: '#DDEBE1' }]}>{sub}</Text> : null}
     </Pressable>
   );
@@ -151,6 +151,7 @@ export const s = StyleSheet.create({
   card: { backgroundColor: C.card, borderRadius: R, borderWidth: 1, borderColor: C.line, padding: 14, gap: 10, ...shadow },
   btn: { borderRadius: R, borderWidth: 2, borderColor: C.ink, paddingVertical: 14, paddingHorizontal: 16, alignItems: 'center', backgroundColor: C.card },
   btnPrimary: { backgroundColor: C.green, borderColor: C.green },
+  btnDanger: { backgroundColor: C.flag, borderColor: C.flag },
   btnGhost: { borderStyle: 'dashed', borderColor: C.line, backgroundColor: 'transparent' },
   btnText: { fontSize: 17, fontWeight: '700', color: C.ink },
   btnSub: { fontSize: 12, color: C.muted, marginTop: 2 },
