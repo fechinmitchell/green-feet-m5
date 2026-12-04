@@ -8,6 +8,22 @@ export function fmtDist(m: number, unit: 'm' | 'ft') {
   return unit === 'ft' ? `${Math.round(m / M_PER_FT)} ft` : `${m < 10 ? m.toFixed(1) : Math.round(m)} m`;
 }
 
+/** One walking pace, in metres. */
+export const PACE_M = 0.9;
+
+/** Paces to the nearest half: "1 pace", "4½ paces". */
+export function fmtPaces(m: number) {
+  const n = Math.max(0.5, Math.round((m / PACE_M) * 2) / 2);
+  const whole = Math.floor(n);
+  const txt = `${whole || ''}${n % 1 ? '½' : ''}`;
+  return `${txt} ${n <= 1 ? 'pace' : 'paces'}`;
+}
+
+/** "4½ paces · 4.1 m": paces first, the player's unit after. */
+export function fmtRoll(m: number, unit: 'm' | 'ft') {
+  return `${fmtPaces(m)} · ${fmtDist(m, unit)}`;
+}
+
 /** "27 cm" or "10½ in". */
 export function fmtSmall(cm: number, unit: 'm' | 'ft') {
   if (unit === 'm') return `${Math.round(cm)} cm`;

@@ -44,10 +44,11 @@ export type PutterState = {
   tempoGoal: number;
   strokes: Stroke[];
   sessionStart: number;
+  breaks?: number[]; // every time the player started a new session by hand
 };
 
 const KEY = 'greenfeet.putter.v1';
-const defaults: PutterState = { hand: null, setupAt: null, lie: null, rp: 1.15, rollK: 1, tempoGoal: 2, strokes: [], sessionStart: 0 };
+const defaults: PutterState = { hand: null, setupAt: null, lie: null, rp: 1.15, rollK: 1, tempoGoal: 2, strokes: [], sessionStart: 0, breaks: [] };
 
 function read(): PutterState {
   try {
@@ -89,7 +90,15 @@ export const putterStore = {
     write();
   },
   newSession() {
-    state = { ...state, sessionStart: Date.now() };
+    const now = Date.now();
+    state = { ...state, sessionStart: now, breaks: [...(state.breaks ?? []), now].slice(-200) };
+    write();
+  },
+  /** Delete every putt in a session (one from allSessions). */
+  deleteSession(id: number) {
+    const gone = new Set(allSessions().find((x) => x.id === id)?.strokes.map((s) => s.at) ?? []);
+    if (!gone.size) return;
+    state = { ...state, strokes: state.strokes.filter((s) => !gone.has(s.at)) };
     write();
   },
 };
@@ -109,6 +118,28 @@ export function lastSession(p: PutterState = state) {
   let i = list.length - 1;
   while (i > 0 && list[i].at - list[i - 1].at < 2 * 3600e3 && list[i - 1].at >= p.sessionStart) i--;
   return list[i].at >= p.sessionStart ? list.slice(i) : [];
+}
+
+export type Session = { id: number; strokes: Stroke[] };
+
+/**
+ * Every session, newest first. A new one starts after a 2 hour gap or wherever the
+ * player pressed "Start a new session". Its id is the time of its first putt.
+ */
+export function allSessions(p: PutterState = state): Session[] {
+  const breaks = [...(p.breaks ?? []), p.sessionStart].filter((b) => b > 0);
+  const out: Session[] = [];
+  let cur: Stroke[] = [];
+  p.strokes.forEach((s, i) => {
+    const prev = p.strokes[i - 1];
+    if (prev && (s.at - prev.at >= 2 * 3600e3 || breaks.some((b) => b > prev.at && b <= s.at))) {
+      out.push({ id: cur[0].at, strokes: cur });
+      cur = [];
+    }
+    cur.push(s);
+  });
+  if (cur.length) out.push({ id: cur[0].at, strokes: cur });
+  return out.reverse();
 }
 
 // ---- distance ----

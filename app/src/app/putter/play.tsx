@@ -8,7 +8,7 @@ import { FaceTrace, LIVE, Stat, TempoBar, TopDown } from '../../putter/Art';
 import { syncStick, usePutterStick, useStrokes } from '../../putter/hooks';
 import { faceWord, gradeFace, gradePath, gradeTempo, learnRoll, pathWord, putterStore, startOffsetCm, usePutter, verdict, type Drill, type Stroke } from '../../putter/model';
 import { useStore } from '../../state/store';
-import { fmtDist } from '../../state/units';
+import { fmtDist, fmtPaces, PACE_M } from '../../state/units';
 import { Screen } from '../../ui/kit';
 import { useLayout } from '../../ui/layout';
 import { C } from '../../ui/theme';
@@ -117,7 +117,7 @@ export default function PutterPlay() {
           <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
             <Text style={{ color: LIVE.text, fontWeight: '700' }}>Target</Text>
             {LADDER.map((d, i) => (
-              <Chip key={d} label={fmtDist(d, unit)} on={i === rung} onPress={() => setRung(i)} />
+              <Chip key={d} label={`${fmtDist(d, unit)} · ${fmtPaces(d)}`} on={i === rung} onPress={() => setRung(i)} />
             ))}
           </View>
         )}
@@ -138,7 +138,7 @@ export default function PutterPlay() {
             </View>
             <View style={{ flexDirection: 'row', gap: 8 }}>
               <Stat dark label="PATH" value={`${Math.abs(last.path).toFixed(1)}°`} sub={pathWord(last.path)} grade={gradePath(last.path)} />
-              <Stat dark label="ROLL" value={fmtDist(actual ?? last.rollM, unit)} sub={actual ? 'you said' : `${last.speed.toFixed(2)} m/s at impact`} />
+              <Stat dark label="ROLL" value={fmtPaces(actual ?? last.rollM)} sub={`${fmtDist(actual ?? last.rollM, unit)} · ${actual ? 'you said' : 'estimate'}`} />
             </View>
             <TempoBar back={last.backMs} through={last.downMs} goal={p.tempoGoal} dark />
             <View style={{ backgroundColor: LIVE.panel, borderRadius: 14, padding: 12, gap: 8 }}>
@@ -156,12 +156,13 @@ export default function PutterPlay() {
               ) : <Text style={{ color: LIVE.text }}>Loading the stroke…</Text>}
               <Text style={{ color: LIVE.text, fontSize: 12, fontWeight: '800', letterSpacing: 1 }}>HOW FAR DID IT GO?</Text>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-                {[-0.6, -0.3, 0, 0.3, 0.6].map((d) => {
-                  const v = Math.max(0.3, Math.round((last.rollM + d) * 10) / 10);
-                  return <Chip key={d} label={fmtDist(v, unit)} on={actual === v} onPress={() => tellDistance(v)} />;
+                {[...new Set([-1, -0.5, 0, 0.5, 1].map((d) => Math.max(0.5, Math.round((last.rollM / PACE_M) * 2) / 2 + d)))].map((n) => {
+                  // half-pace steps around the estimate
+                  const v = n * PACE_M;
+                  return <Chip key={n} label={fmtPaces(v)} on={actual === v} onPress={() => tellDistance(v)} />;
                 })}
               </View>
-              <Text style={{ color: LIVE.text, fontSize: 12 }}>Tap what it really rolled. Each answer tunes the roll estimate to your greens.</Text>
+              <Text style={{ color: LIVE.text, fontSize: 12 }}>Pace it out and tap what it really rolled. Each answer tunes the roll estimate to your greens.</Text>
             </View>
           </>
         ) : (
@@ -186,7 +187,7 @@ export default function PutterPlay() {
         {mode === 'ladder' && target && (
           <View style={{ backgroundColor: LIVE.panel, borderRadius: 14, padding: 12, gap: 4 }}>
             <Text style={{ color: '#fff', fontWeight: '800' }}>
-              {fmtDist(target, unit)}: {ladderShots.length} putts{ladderShots.length ? `, average ${fmtDist(ladderShots.reduce((a, s) => a + (s.actualM ?? s.rollM), 0) / ladderShots.length, unit)}` : ''}
+              {fmtPaces(target)}: {ladderShots.length} putts{ladderShots.length ? `, average ${fmtPaces(ladderShots.reduce((a, s) => a + (s.actualM ?? s.rollM), 0) / ladderShots.length)}` : ''}
             </Text>
             <Text style={{ color: LIVE.text }}>Aim to finish 30 to 45 cm past the hole. Tap how far each one went for a truer number.</Text>
           </View>
@@ -207,14 +208,19 @@ export default function PutterPlay() {
                 <Text style={{ color: gradeFace(s.face) === 'good' ? LIVE.green : LIVE.amber }}>
                   {Math.abs(s.face).toFixed(1)}° {faceWord(s.face)}
                 </Text>
-                <Text style={{ color: '#fff' }}>{fmtDist(s.actualM ?? s.rollM, unit)}</Text>
+                <Text style={{ color: '#fff' }}>{fmtPaces(s.actualM ?? s.rollM)}</Text>
               </View>
             ))}
           </View>
         )}
       </View>
-      <Pressable accessibilityRole="button" onPress={() => router.push('/putter/session')} style={{ padding: 14, alignItems: 'center' }}>
-        <Text style={{ color: C.green, fontWeight: '800' }}>See the whole session ›</Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Finished"
+        onPress={() => (shots.length ? router.replace('/putter/session') : router.canGoBack() ? router.back() : router.replace('/putter'))}
+        style={({ pressed }) => ({ backgroundColor: C.green, borderRadius: 14, padding: 15, alignItems: 'center', marginTop: 12, opacity: pressed ? 0.85 : 1 })}
+      >
+        <Text style={{ color: '#fff', fontWeight: '800', fontSize: 16 }}>{shots.length ? 'Finished · see the session' : 'Finished · back to Putter Control'}</Text>
       </Pressable>
     </Screen>
   );

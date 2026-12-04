@@ -1,12 +1,11 @@
 import { Pressable, Text, View } from 'react-native';
 import { SPEEDS } from '../core';
 import { store, useStore, type Speed } from '../state/store';
-import { commonLengths, fmtDist, M_PER_FT } from '../state/units';
+import { commonLengths, fmtDist, M_PER_FT, PACE_M } from '../state/units';
 import { Chips, s } from './kit';
 import { Slider } from './Slider';
 import { C } from './theme';
 
-const PACE_M = 0.9; // one walking pace
 
 /** Putt length: a big readout, a slider, and buttons for common lengths. */
 export function DistancePicker({ value, onChange }: { value: number; onChange: (m: number) => void }) {

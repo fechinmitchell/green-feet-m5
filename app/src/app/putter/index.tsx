@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 import { hub } from '../../ble/hub';
 import { isSetUp } from '../../putter/hooks';
-import { lastSession, stats, usePutter } from '../../putter/model';
+import { allSessions, lastSession, stats, usePutter } from '../../putter/model';
 import { useHub } from '../../state/hooks';
 import { Icon, type IconName } from '../../ui/Icon';
 import { Button, Card, P, Screen, s, shadow } from '../../ui/kit';
@@ -33,6 +33,7 @@ export default function PutterHome() {
   const setUp = isSetUp(stick, p);
   const last = lastSession(p);
   const st = stats(last);
+  const older = allSessions(p).filter((x) => !last.length || x.id !== last[0].at).slice(0, 12);
 
   const go = (mode: string) => router.push({ pathname: '/putter/play', params: { mode } });
   const start = (mode: string) => (!stick ? router.push('/putter/connect') : setUp ? go(mode) : router.push('/putter/setup'));
@@ -97,7 +98,7 @@ export default function PutterHome() {
       <SectionTitle>DRILLS</SectionTitle>
       <Drill icon="metronome" title="Tempo trainer" text={`The stick beeps a ${p.tempoGoal} to 1 rhythm. Match it.`} onPress={() => start('tempo')} />
       <Drill icon="target" title="Square face" text="Ten putts. Keep the face within 1° at impact." onPress={() => start('face')} />
-      <Drill icon="stairs" title="Distance ladder" text="3, 6 and 9 metres. Roll each one the right length." onPress={() => start('ladder')} />
+      <Drill icon="stairs" title="Distance ladder" text="3, 6 and 9 metres (about 3½, 6½ and 10 paces). Roll each one the right length." onPress={() => start('ladder')} />
 
       <SectionTitle>{last.length ? `LAST SESSION · ${last.length} PUTTS` : 'LAST SESSION'}</SectionTitle>
       {last.length ? (
@@ -122,6 +123,37 @@ export default function PutterHome() {
       ) : (
         <P muted>Your sessions show up here.</P>
       )}
+
+      {older.length ? (
+        <>
+          <SectionTitle>EARLIER SESSIONS</SectionTitle>
+          <Card style={{ paddingVertical: 4 }}>
+            {older.map((x, i) => {
+              const d = new Date(x.id);
+              const sx = stats(x.strokes);
+              return (
+                <Pressable
+                  key={x.id}
+                  accessibilityRole="button"
+                  onPress={() => router.push({ pathname: '/putter/session', params: { id: String(x.id) } })}
+                  style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, borderTopWidth: i ? 1 : 0, borderColor: C.line, opacity: pressed ? 0.7 : 1 })}
+                >
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontWeight: '800', color: C.ink }}>
+                      {d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}, {d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}
+                    </Text>
+                    <Text style={s.muted}>
+                      {x.strokes.length} putts · {sx.tempo.toFixed(1)}:1 · {sx.square}/{sx.n} square{x.strokes.some((y) => y.demo) ? ' · demo' : ''}
+                    </Text>
+                  </View>
+                  <Icon name="chevron-right" size={22} color={C.muted} />
+                </Pressable>
+              );
+            })}
+            <Text style={[s.muted, { paddingVertical: 6 }]}>Open a session to see it or delete it.</Text>
+          </Card>
+        </>
+      ) : null}
       <P muted>No compass in the stick, so face and path are measured from where your putter pointed at address. Roll is an estimate from putter speed and green speed, and gets better each time you tell it how far a putt went.</P>
     </Screen>
   );
