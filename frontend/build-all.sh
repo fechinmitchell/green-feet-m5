@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Builds the site Vercel serves (Vercel's root directory is this folder):
 #   /           the Green Feet app (the Expo app in ../app, exported for the web)
-#   /classic/   the original web prototype, kept for the firmware installer at /classic/admin
-#   /firmware/  stick firmware files, at the absolute path the installer expects
+#   /classic/   the original web prototype (its old /classic/admin installer now redirects to /stick-firmware)
+#   /firmware/  stick firmware files, read by the app's Update stick firmware screen
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 

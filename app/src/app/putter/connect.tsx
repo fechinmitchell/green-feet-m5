@@ -115,7 +115,7 @@ export default function PutterConnect() {
         ) : (
           <Card tone="warn">
             <P>This stick needs the latest firmware before it can go on a putter.</P>
-            <Button title="Update stick firmware" onPress={() => router.push('/settings')} />
+            <Button title="Update stick firmware" onPress={() => router.push({ pathname: '/stick-firmware', params: { from: 'putter', stick: chosen.id } })} />
           </Card>
         )
       ) : null}

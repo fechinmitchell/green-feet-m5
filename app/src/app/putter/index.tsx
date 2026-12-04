@@ -48,7 +48,7 @@ export default function PutterHome() {
             <Text style={{ fontSize: 16, fontWeight: '800', color: C.ink }}>{stick ? (stick.kind === 'demo' ? 'Demo putter stick' : `Stick ${stick.id} on your putter`) : 'No putter stick connected'}</Text>
             <Text style={s.muted}>
               {oldFirmware
-                ? 'This stick needs the latest firmware (Settings > Update stick firmware).'
+                ? 'This stick needs the latest firmware before it can go on a putter.'
                 : stick
                   ? `${stick.battery != null ? `${stick.battery}% · ` : ''}${setUp ? (p.hand === 'L' ? 'set up, left-handed' : 'set up, right-handed') : 'not set up on a putter yet'}`
                   : 'Connect one stick. Either of your two will do.'}
@@ -62,6 +62,15 @@ export default function PutterHome() {
             </View>
             <View style={{ flex: 1 }}>
               <Button title="Try the demo" onPress={() => hub.startPutterDemo()} />
+            </View>
+          </View>
+        ) : oldFirmware ? (
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <View style={{ flex: 1 }}>
+              <Button title="Update its firmware" kind="primary" onPress={() => router.push({ pathname: '/stick-firmware', params: { from: 'putter', stick: stick.id } })} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Button title="Change stick" kind="plain" onPress={() => router.push('/putter/connect')} />
             </View>
           </View>
         ) : (

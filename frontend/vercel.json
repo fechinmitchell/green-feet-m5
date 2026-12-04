@@ -1,6 +1,7 @@
 {
   "buildCommand": "bash build-all.sh",
   "outputDirectory": "dist",
+  "redirects": [{ "source": "/classic/admin", "destination": "/stick-firmware", "permanent": false }],
   "rewrites": [
     { "source": "/classic/:path*", "destination": "/classic/index.html" },
     { "source": "/((?!firmware/|assets/|_expo/|classic/|icon|favicon).*)", "destination": "/index.html" }

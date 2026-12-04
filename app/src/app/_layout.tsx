@@ -41,6 +41,7 @@ export default function RootLayout() {
           <Stack.Screen name="settings" options={{ title: 'Settings' }} />
           <Stack.Screen name="sticks" options={{ title: 'Connect sticks' }} />
           <Stack.Screen name="calibrate" options={{ title: 'Calibrate' }} />
+          <Stack.Screen name="stick-firmware" options={{ title: 'Update stick firmware' }} />
           <Stack.Screen name="lesson/[id]" options={{ title: 'Lesson' }} />
           <Stack.Screen name="drill/[id]" options={{ title: 'Drill' }} />
           <Stack.Screen name="putter/index" options={{ title: 'Putter Control' }} />
