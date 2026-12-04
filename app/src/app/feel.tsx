@@ -13,7 +13,6 @@ import { DistancePicker, PacePicker } from '../ui/Pickers';
 import { speedLabel } from '../state/units';
 import { C } from '../ui/theme';
 
-const PACE_M = 0.9;
 type Stage = 'setup' | 'find' | 'feel' | 'result';
 type Breaks = 'left' | 'straight' | 'right';
 type Hill = 'uphill' | 'flat' | 'downhill';

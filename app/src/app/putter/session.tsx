@@ -43,7 +43,7 @@ export default function PutterSession() {
   // stroke length for each distance it rolled (0.5 m buckets), so the player learns their backswing scale
   const buckets = new Map<number, number[]>();
   list.forEach((x) => {
-    const d = Math.round((x.actualM ?? x.rollM) / 0.45) * 0.45; // half-pace buckets
+    const d = Math.round((x.actualM ?? x.rollM) * 2) / 2; // half-pace buckets
     if (d > 0) buckets.set(d, [...(buckets.get(d) ?? []), x.backM]);
   });
   const scale = [...buckets.entries()].sort((a, b) => a[0] - b[0]).map(([d, b]) => ({ d, back: (b.reduce((x, y) => x + y, 0) / b.length) * 100, n: b.length }));
@@ -87,7 +87,7 @@ export default function PutterSession() {
                 <Text style={{ width: 56, textAlign: 'right', color: C.muted }}>{fmtSmall(x.back, unit)}</Text>
               </View>
             ))}
-            <Text style={s.muted}>Average backswing for putts that rolled each distance (1 pace = 0.9 m). A steady ladder means a repeatable pace stroke.</Text>
+            <Text style={s.muted}>Average backswing for putts that rolled each distance (1 pace = 1 m). A steady ladder means a repeatable pace stroke.</Text>
           </Card>
         </>
       )}

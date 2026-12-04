@@ -6,12 +6,12 @@ import { aimOf, coach, missAdvice, TILT_BANDS } from '../core';
 import { useHub, useLiveSlope, useReady, useStickButton, useSticksLive } from '../state/hooks';
 import { useReading, type Slope } from '../state/reading';
 import { store, useStore, type Outcome } from '../state/store';
+import { PACE_M } from '../state/units';
 import { StartLineCard } from '../ui/StartLine';
 import { DistancePicker, PacePicker } from '../ui/Pickers';
 import { B, Button, Card, Chips, Meter, P, Screen, s } from '../ui/kit';
 import { C } from '../ui/theme';
 
-const PACE_M = 0.9; // one walking pace
 
 type Stage = 'setup' | 'guess' | 'measure' | 'result' | 'log';
 

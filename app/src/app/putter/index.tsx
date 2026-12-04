@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 import { hub } from '../../ble/hub';
 import { isSetUp } from '../../putter/hooks';
-import { allSessions, lastSession, stats, usePutter } from '../../putter/model';
+import { allSessions, LAG_MAX, lastSession, putterStore, stats, usePutter } from '../../putter/model';
 import { useHub } from '../../state/hooks';
 import { Icon, type IconName } from '../../ui/Icon';
 import { Button, Card, P, Screen, s, shadow } from '../../ui/kit';
@@ -95,10 +95,36 @@ export default function PutterHome() {
         </View>
       </Pressable>
 
+      <SectionTitle>WHILE YOU PUTT, SHOW IT ON</SectionTitle>
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        {(
+          [
+            ['phone', 'cellphone', 'Phone mode', 'The live picture and every number here.'],
+            ['stick', 'watch', 'Stick mode', 'Phone in your pocket. Read it all on the stick.'],
+          ] as const
+        ).map(([v, icon, title, text]) => {
+          const on = (p.view ?? 'phone') === v;
+          return (
+            <Pressable
+              key={v}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: on }}
+              onPress={() => putterStore.set({ view: v })}
+              style={{ flex: 1, padding: 12, gap: 4, borderRadius: R, borderWidth: 2, borderColor: on ? C.green : C.line, backgroundColor: on ? C.greenSoft : C.card }}
+            >
+              <Icon name={icon} size={22} color={on ? C.green : C.muted} />
+              <Text style={{ fontWeight: '800', color: C.ink }}>{title}</Text>
+              <Text style={s.muted}>{text}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+
       <SectionTitle>DRILLS</SectionTitle>
       <Drill icon="metronome" title="Tempo trainer" text={`The stick beeps a ${p.tempoGoal} to 1 rhythm. Match it.`} onPress={() => start('tempo')} />
       <Drill icon="target" title="Square face" text="Ten putts. Keep the face within 1° at impact." onPress={() => start('face')} />
-      <Drill icon="stairs" title="Distance ladder" text="3, 6 and 9 metres (about 3½, 6½ and 10 paces). Roll each one the right length." onPress={() => start('ladder')} />
+      <Drill icon="stairs" title="Distance ladder" text="3, 6 and 9 paces. Roll each one the right length." onPress={() => start('ladder')} />
+      <Drill icon="flag-variant" title="Lag putting game" text={`Ten putts to random distances in paces. Score up to ${LAG_MAX} on how close you finish.${p.lagBest ? ` Best ${p.lagBest}.` : ''}`} onPress={() => start('lag')} />
 
       <SectionTitle>{last.length ? `LAST SESSION · ${last.length} PUTTS` : 'LAST SESSION'}</SectionTitle>
       {last.length ? (

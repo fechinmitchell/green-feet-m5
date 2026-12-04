@@ -115,6 +115,12 @@ static volatile bool armed = false;
 struct Session { int n = 0, square = 0; float tempo = 0, tempo2 = 0, face = 0, path = 0; float lastFace[3] = {0, 0, 0}; float lastTempo[3] = {0, 0, 0}; };
 static Session ses;
 
+// Lag putting game, run by the app: "pgame:<target x10>,<putts done>,<score>,<of>", "pgame:0" = off.
+// Target 0 with putts done means the game is over.
+static float gTarget = 0, resTarget = 0;
+static int gN = 0, gScore = 0, gOf = 0;
+static int lagPts(float rolled, float target) { float e = fabsf(rolled - target); return e <= 0.5f ? 3 : e <= 1.0f ? 2 : e <= 2.0f ? 1 : 0; }
+
 // ---------------- sensor ----------------
 static void writeReg(uint8_t reg, uint8_t val) {
   Wire1.beginTransmission(0x68);
@@ -497,6 +503,16 @@ bool command(const String &cmd) {
   if (cmd == "pstart") { if (!running) enter(); armed = true; dirty = true; return true; }
   if (cmd == "psession:0") { ses = Session(); puttCount = 0; res.valid = false; dirty = true; return true; }
   if (cmd.startsWith("metro:")) { metro(cmd.substring(6)); return true; }
+  if (cmd.startsWith("pgame:")) {
+    int a = cmd.indexOf(',', 6), b = a < 0 ? -1 : cmd.indexOf(',', a + 1), c = b < 0 ? -1 : cmd.indexOf(',', b + 1);
+    gTarget = cmd.substring(6, a < 0 ? cmd.length() : a).toInt() / 10.0f;
+    gN = a < 0 ? 0 : cmd.substring(a + 1, b).toInt();
+    gScore = b < 0 ? 0 : cmd.substring(b + 1, c).toInt();
+    gOf = c < 0 ? 0 : cmd.substring(c + 1).toInt();
+    if (!gOf) { gTarget = 0; resTarget = 0; }
+    dirty = true;
+    return true;
+  }
   // moving the stick to another putter: forget this one's set-up
   if (cmd == "pforget") {
     cal.ok = false; prefs.putBool("ok", false); armed = false;
@@ -550,6 +566,11 @@ static void tile(int x, int y, const char *label, const String &val, bool degSig
 }
 
 static float rollM() { return cal.rollC * res.speed * res.speed; }
+// One pace is a metre. Paces to the nearest half: "4" or "4.5".
+static String paces(float m) {
+  float p = max(0.5f, roundf(m * 2) / 2);
+  return fmodf(p, 1.0f) > 0.1f ? String(p, 1) : String((int)p);
+}
 
 // On the putter the screen faces out from the shaft, so you read it at an
 // angle from over the ball and the edge of the case window nearest the grip
@@ -559,6 +580,7 @@ static void drawResult() {
   auto &l = M5.Lcd;
   l.fillScreen(BLACK);
   if (!res.valid) {
+    if (gTarget > 0) { centre("LAG " + paces(gTarget) + " PACES", 40, 4, C_GREEN); centre("putt " + String(gN + 1) + " of " + String(gOf), 80, 2, C_MUTED); return; }
     centre("READY", 40, 4, C_GREEN);
     centre("make a stroke", 80, 2, C_MUTED);
     return;
@@ -567,7 +589,13 @@ static void drawResult() {
     tile(2, 2, "TEMPO", String(res.tempo, 1) + ":1", false, String(res.backMs / 1000.0f, 2) + " s back", tempoCol(res.tempo));
     tile(121, 2, "FACE", f1(res.face), true, res.face >= 0 ? "open at impact" : "shut at impact", faceCol(res.face));
     tile(2, 69, "PATH", f1(res.path), true, res.path >= 0 ? "in to out" : "out to in", pathCol(res.path));
-    tile(121, 69, "ROLL", String(rollM(), 1) + "m", false, String(res.speed, 1) + " m/s, " + String((int)(res.backM * 100)) + " cm", WHITE);
+    if (resTarget > 0) {
+      int pts = lagPts(rollM(), resTarget);
+      float d = rollM() - resTarget;
+      tile(121, 69, "LAG", "+" + String(pts), false, paces(rollM()) + " of " + paces(resTarget) + (fabsf(d) < 0.25f ? " spot on" : d < 0 ? " short" : " long"), pts >= 2 ? C_GREEN : pts == 1 ? C_AMBER : C_RED);
+    } else {
+      tile(121, 69, "ROLL", paces(rollM()), false, "paces, " + String((int)(res.backM * 100)) + " cm back", WHITE);
+    }
     return;
   }
   const char *labels[] = {"", "TEMPO", "FACE", "PATH", "ROLL"};
@@ -582,7 +610,7 @@ static void drawResult() {
   if (page == 1) { big = String(res.tempo, 1) + ":1"; col = tempoCol(res.tempo); sub = "back " + String(res.backMs / 1000.0f, 2) + " s  through " + String(res.downMs / 1000.0f, 2) + " s"; }
   if (page == 2) { big = f1(res.face); col = faceCol(res.face); sub = String(res.face >= 0 ? "open" : "shut") + " at impact"; }
   if (page == 3) { big = f1(res.path); col = pathCol(res.path); sub = res.path >= 0 ? "in to out" : "out to in"; }
-  if (page == 4) { big = String(rollM(), 1) + "m"; sub = String(res.speed, 2) + " m/s at impact"; }
+  if (page == 4) { big = paces(rollM()); sub = String(rollM() < 1.25f ? "pace" : "paces") + " (estimate), " + String(res.speed, 2) + " m/s"; }
   l.setTextDatum(TC_DATUM);
   l.setTextColor(col, BLACK);
   l.drawString(big, 120, 30, 6);
@@ -659,9 +687,20 @@ static void drawReady() {
   l.setTextColor(C_GREEN, C_TILE);
   l.drawString("PUTTER", 6, 4, 1);
   l.setTextColor(C_MUTED, C_TILE);
-  l.drawString("Putt " + String(puttCount + 1), 100, 4, 1);
-  centre("READY", 24, 4, C_GREEN);
-  centre("hold still, then stroke", 56, 2, C_MUTED);
+  if (gOf) {
+    l.drawString("LAG " + String(min(gN + 1, gOf)) + "/" + String(gOf) + "   score " + String(gScore), 100, 4, 1);
+    if (gTarget > 0) {
+      centre(paces(gTarget) + " PACES", 22, 4, C_GREEN);
+      centre("putt to this distance", 56, 2, C_MUTED);
+    } else {
+      centre("GAME OVER", 22, 4, C_GREEN);
+      centre("score " + String(gScore) + " of " + String(gOf * 3), 56, 2, WHITE);
+    }
+  } else {
+    l.drawString("Putt " + String(puttCount + 1), 100, 4, 1);
+    centre("READY", 24, 4, C_GREEN);
+    centre("hold still, then stroke", 56, 2, C_MUTED);
+  }
   // shaft lean meter: -6..+6 degrees
   l.fillRoundRect(30, 84, 180, 4, 2, C_TRACK);
   l.drawRoundRect(111, 78, 18, 16, 4, C_GREEN);
@@ -835,6 +874,7 @@ void tick(uint32_t now, bool connected) {
 
   if (resNew) {
     resNew = false;
+    resTarget = gTarget;  // the distance this putt was aimed at, before the app sends the next one
     page = page == 0 ? 0 : page;
     dirty = true;
     if (connected) sendResult();

@@ -33,7 +33,9 @@ export type Stroke = {
   demo: boolean;
   trace?: { theta: number; face: number }[];
 };
-export type Drill = 'free' | 'tempo' | 'face' | 'ladder';
+export type Drill = 'free' | 'tempo' | 'face' | 'ladder' | 'lag';
+/** Phone: the live picture and numbers on the phone. Stick: phone in the pocket, everything on the stick. */
+export type View = 'phone' | 'stick';
 
 export type PutterState = {
   hand: Hand | null;
@@ -45,10 +47,12 @@ export type PutterState = {
   strokes: Stroke[];
   sessionStart: number;
   breaks?: number[]; // every time the player started a new session by hand
+  view?: View;
+  lagBest?: number; // best lag game score
 };
 
 const KEY = 'greenfeet.putter.v1';
-const defaults: PutterState = { hand: null, setupAt: null, lie: null, rp: 1.15, rollK: 1, tempoGoal: 2, strokes: [], sessionStart: 0, breaks: [] };
+const defaults: PutterState = { hand: null, setupAt: null, lie: null, rp: 1.15, rollK: 1, tempoGoal: 2, strokes: [], sessionStart: 0, breaks: [], view: 'phone' };
 
 function read(): PutterState {
   try {
@@ -167,6 +171,23 @@ export function learnRoll(stroke: Stroke, actualM: number) {
   const ratio = Math.min(1.6, Math.max(0.6, actualM / predicted));
   const k = state.rollK * Math.pow(ratio, 1 / 3);
   putterStore.set({ rollK: Math.min(2.5, Math.max(0.4, k)) });
+}
+
+// ---- lag putting game ----
+export const LAG_PUTTS = 10;
+export const LAG_MAX = 3 * LAG_PUTTS;
+
+/** A new distance for the next lag putt, in metres (whole paces, 3 to 12), not the same as the last. */
+export function lagTarget(prev?: number) {
+  let t = prev ?? 0;
+  while (t === prev || !t) t = 3 + Math.floor(Math.random() * 10);
+  return t;
+}
+
+/** Points for a lag putt: 3 inside half a pace, 2 inside a pace, 1 inside two. */
+export function lagPoints(rolledM: number, targetM: number): number {
+  const err = Math.abs(rolledM - targetM);
+  return err <= 0.5 ? 3 : err <= 1 ? 2 : err <= 2 ? 1 : 0;
 }
 
 // ---- coaching words ----
